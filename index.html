@@ -93,7 +93,7 @@
       font-weight: 500;
     }
 
-    /* Pływający panel gry zjeżdżający z nurkiem */
+    /* Pływający panel gry zjeżdżający razem z nurkiem */
     .game-box {
       display: none;
       position: absolute;
@@ -108,7 +108,7 @@
       padding: 22px;
       box-shadow: 0 22px 55px rgba(0, 0, 0, 0.55);
       z-index: 35;
-      transition: top 1.1s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transition: top 0.9s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
     button {
@@ -181,6 +181,13 @@
       flex-wrap: wrap;
     }
 
+    .meta-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
     .q-pill {
       background: rgba(56, 189, 248, 0.14);
       color: var(--accent);
@@ -188,6 +195,16 @@
       padding: 5px 12px;
       border-radius: 999px;
       font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .zone-pill {
+      background: rgba(251, 191, 36, 0.12);
+      color: var(--gold);
+      border: 1px solid rgba(251, 191, 36, 0.3);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
       font-weight: 600;
     }
 
@@ -330,12 +347,12 @@
     #diver {
       position: absolute;
       left: 50%;
-      top: 290px;
+      top: 320px;
       transform: translateX(-50%);
       width: 80px;
       height: 80px;
       z-index: 20;
-      transition: top 1.1s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transition: top 0.9s cubic-bezier(0.34, 1.56, 0.64, 1);
       pointer-events: none;
     }
 
@@ -576,7 +593,10 @@
   <div class="ocean-wrapper" id="ocean">
     <div class="game-box" id="gameBox">
       <div class="top-meta">
-        <span class="q-pill" id="questionCounter">Pytanie 1 / 7</span>
+        <div class="meta-group">
+          <span class="q-pill" id="questionCounter">Pytanie 1 / 7</span>
+          <span class="zone-pill" id="zoneIndicator">Strefa: Powierzchnia</span>
+        </div>
         <span class="timer-badge" id="timerDisplay">⏱️ 30s</span>
       </div>
       <div class="question-text" id="questionText">Ładowanie pytania...</div>
@@ -660,11 +680,11 @@
 
   <script>
     const RARITY_META = {
-      1: { name: "Larp", points: 100, meters: 50, divePx: 75 },
-      2: { name: "Całkiem obvious", points: 250, meters: 130, divePx: 165 },
-      3: { name: "Całkiem rare", points: 500, meters: 240, divePx: 290 },
-      4: { name: "Elitarna piłka wiedza", points: 1000, meters: 380, divePx: 440 },
-      5: { name: "ONE IN SKIBIDILION", points: 2500, meters: 600, divePx: 650 }
+      1: { name: "Larp", points: 100, meters: 50, divePx: 260 },
+      2: { name: "Całkiem obvious", points: 250, meters: 130, divePx: 360 },
+      3: { name: "Całkiem rare", points: 500, meters: 240, divePx: 480 },
+      4: { name: "Elitarna piłka wiedza", points: 1000, meters: 380, divePx: 620 },
+      5: { name: "ONE IN SKIBIDILION", points: 2500, meters: 600, divePx: 820 }
     };
 
     const STOP_WORDS = new Set([
@@ -777,7 +797,6 @@
         .filter(w => w.length >= 3 && !STOP_WORDS.has(w));
     }
 
-    // Bardziej restrykcyjne dopasowanie: bez dzikiego łapania krótszych słów w dłuższych (np. "ajczoki" != "ajczoczki", "sołtys" != "Sołtys Oblin-Grądki")
     function isGoodMatch(rawInput, target) {
       const input = normalize(rawInput);
       const tNorm = normalize(target);
@@ -787,13 +806,11 @@
       const meaningfulInput = inputTokens.filter(w => !STOP_WORDS.has(w));
       if (meaningfulInput.length === 0) return false;
 
-      // Dokładne dopasowanie lub dokładna zawartość w nawiasie
       if (input === tNorm) return true;
 
       const parenMatch = target.match(/\(([^)]+)\)/);
       if (parenMatch && normalize(parenMatch[1]) === input) return true;
 
-      // Literówka w pojedynczym słowie / krótkim haśle — tylko bardzo zbliżona długość
       if (tNorm.length >= 5 && Math.abs(input.length - tNorm.length) <= 1) {
         if (levenshtein(input, tNorm) === 1) return true;
       }
@@ -801,14 +818,12 @@
         if (levenshtein(input, tNorm) <= 2) return true;
       }
 
-      // Długie hasła (np. "ten którego stara jeździ audi") — musi być sensowny początek co najmniej 9 znaków
       if (tNorm.split(" ").length >= 3 && tNorm.length >= 14) {
         if (input.length >= 9 && tNorm.startsWith(input)) {
           return true;
         }
       }
 
-      // Wielowyrazowe hasła (np. "Sołtys Oblin-Grądki"): wymagamy dopasowania kluczowego słowa z listy targetKw
       const targetKw = getKeywords(target);
       if (targetKw.length >= 2) {
         let matchedKw = 0;
@@ -832,7 +847,7 @@
       return false;
     }
 
-    // Audio: plik z GitHuba + fallback synth loop w Web Audio API, gdy plik nie działa lub jest zablokowany
+    // Audio: plik z GitHuba + fallback synth loop w Web Audio API
     const bgmAudio = document.getElementById("bgmAudio");
     const correctAudio = document.getElementById("correctAudio");
     const wrongAudio = document.getElementById("wrongAudio");
@@ -882,7 +897,7 @@
         const gain = audioCtx.createGain();
         osc.type = "triangle";
         osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-        gain.gain.setValueAtTime(0.022, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.02, audioCtx.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.0008, audioCtx.currentTime + 0.24);
         osc.connect(gain);
         gain.connect(audioCtx.destination);
@@ -1008,7 +1023,7 @@
     let currentIndex = 0;
     let totalScore = 0;
     let totalDepthMeters = 0;
-    let diverTopPx = 290;
+    let diverTopPx = 320;
     let questionResolved = false;
     let history = [];
     let timeLeft = 30;
@@ -1021,6 +1036,7 @@
     const scoreDisplay = document.getElementById("scoreDisplay");
     const depthDisplay = document.getElementById("depthDisplay");
     const questionCounter = document.getElementById("questionCounter");
+    const zoneIndicator = document.getElementById("zoneIndicator");
     const timerDisplay = document.getElementById("timerDisplay");
     const diver = document.getElementById("diver");
     const diveBtn = document.getElementById("diveBtn");
@@ -1028,9 +1044,33 @@
     const gameBox = document.getElementById("gameBox");
     const ocean = document.getElementById("ocean");
 
-    function positionGameBox() {
-      const boxTop = Math.max(24, diverTopPx - 265);
-      gameBox.style.top = `${boxTop}px`;
+    function updateZoneIndicator() {
+      const ratio = diverTopPx / ocean.clientHeight;
+      let label = "1. Larp";
+      if (ratio >= 0.8) label = "5. ONE IN SKIBIDILION";
+      else if (ratio >= 0.6) label = "4. Elitarna piłka wiedza";
+      else if (ratio >= 0.4) label = "3. Całkiem rare";
+      else if (ratio >= 0.2) label = "2. Całkiem obvious";
+      zoneIndicator.textContent = `Strefa: ${label}`;
+    }
+
+    function syncDiverAndPanel(shouldScroll = false) {
+      const maxDiverTop = ocean.clientHeight - 140;
+      diverTopPx = Math.max(120, Math.min(maxDiverTop, diverTopPx));
+      diver.style.top = `${diverTopPx}px`;
+
+      const boxHeight = gameBox.offsetHeight || 230;
+      const desiredBoxTop = diverTopPx - boxHeight - 16;
+      const clampedBoxTop = Math.max(20, Math.min(ocean.clientHeight - boxHeight - 20, desiredBoxTop));
+      gameBox.style.top = `${clampedBoxTop}px`;
+
+      updateZoneIndicator();
+
+      if (shouldScroll) {
+        setTimeout(() => {
+          gameBox.scrollIntoView({ behavior: "smooth", block: "center" });
+        }, 920);
+      }
     }
 
     function revealNextButton() {
@@ -1044,7 +1084,7 @@
       startBackgroundMusic();
       document.getElementById("startBox").style.display = "none";
       gameBox.style.display = "block";
-      loadQuestion();
+      loadQuestion(true);
     }
 
     startBtn.addEventListener("click", startGame);
@@ -1082,7 +1122,7 @@
       }, 1000);
     }
 
-    function loadQuestion() {
+    function loadQuestion(shouldScroll = false) {
       const q = questions[currentIndex];
       questionResolved = false;
       diveBtn.disabled = false;
@@ -1093,13 +1133,7 @@
       answerInput.value = "";
       feedbackText.textContent = "";
 
-      diver.style.top = `${diverTopPx}px`;
-      positionGameBox();
-
-      setTimeout(() => {
-        gameBox.scrollIntoView({ behavior: "smooth", block: "center" });
-      }, 120);
-
+      syncDiverAndPanel(shouldScroll);
       answerInput.focus();
       startTimer();
     }
@@ -1147,11 +1181,8 @@
           meters: matched.meters
         };
 
-        const maxDiverTop = ocean.clientHeight - 130;
-        diverTopPx = Math.min(maxDiverTop, diverTopPx + matched.divePx);
-        diver.style.top = `${diverTopPx}px`;
-
-        positionGameBox();
+        diverTopPx += matched.divePx;
+        syncDiverAndPanel(true);
 
         feedbackText.style.color = matched.rarity === 5 ? "#fbbf24" : "#86efac";
         feedbackText.textContent = `Trafione: "${matched.word}" — ${RARITY_META[matched.rarity].name}! (+${matched.points} pkt, +${matched.meters}m)`;
@@ -1159,10 +1190,6 @@
         revealNextButton();
         playClip(correctAudio);
         triggerRarityEffect(matched.rarity);
-
-        setTimeout(() => {
-          gameBox.scrollIntoView({ behavior: "smooth", block: "center" });
-        }, 280);
       } else {
         playClip(wrongAudio);
         feedbackText.style.color = "#fca5a5";
@@ -1174,7 +1201,7 @@
       if (!questionResolved) return;
       if (currentIndex + 1 < questions.length) {
         currentIndex++;
-        loadQuestion();
+        loadQuestion(true);
       } else {
         showEndScreen();
       }
