@@ -534,9 +534,18 @@
 <body>
 
   <!-- Muzyka w tle oraz dźwięki poprawnej i błędnej odpowiedzi -->
-  <audio id="bgmAudio" src="slimakajki/ost.mp4" loop preload="auto"></audio>
-  <audio id="correctAudio" src="slimakajki/Poprawna.mp4" preload="auto"></audio>
-  <audio id="wrongAudio" src="" preload="auto"></audio>
+  <audio id="bgmAudio" loop preload="auto">
+    <source src="slimakajki/ost.mp4" type="video/mp4" />
+    <source src="slimakajki/ost.mp4" type="audio/mp4" />
+  </audio>
+  <audio id="correctAudio" preload="auto">
+    <source src="slimakajki/Poprawna.mp4" type="video/mp4" />
+    <source src="slimakajki/Poprawna.mp4" type="audio/mp4" />
+  </audio>
+  <audio id="wrongAudio" preload="auto">
+    <source id="wrongSourceMp4" src="" type="video/mp4" />
+    <source id="wrongSourceAudio" src="" type="audio/mp4" />
+  </audio>
 
   <div class="header-sky">
     <img src="slimakajki/SKIBIDILIONLOGO.gif" alt="SKIBIDILION" class="logo-img" />
@@ -544,7 +553,7 @@
 
     <div class="start-box" id="startBox">
       <p class="start-info">7 pytań • 30 sekund na każde • schodzisz coraz głębiej w głąb</p>
-      <button class="btn-start" onclick="startGame()">ROZPOCZNIJ</button>
+      <button class="btn-start" id="startBtn">ROZPOCZNIJ</button>
     </div>
   </div>
 
@@ -824,21 +833,44 @@
     const bgmAudio = document.getElementById("bgmAudio");
     const correctAudio = document.getElementById("correctAudio");
     const wrongAudio = document.getElementById("wrongAudio");
-    wrongAudio.src = encodeURI("slimakajki/Błędna.mp4");
+    const encodedWrongUrl = encodeURI("slimakajki/Błędna.mp4");
+    document.getElementById("wrongSourceMp4").src = encodedWrongUrl;
+    document.getElementById("wrongSourceAudio").src = encodedWrongUrl;
+    wrongAudio.load();
 
     bgmAudio.volume = 0.35;
     correctAudio.volume = 0.85;
     wrongAudio.volume = 0.85;
 
     let musicEnabled = true;
+    let musicLoadError = false;
     let soundEnabled = true;
 
+    bgmAudio.addEventListener("error", () => {
+      musicLoadError = true;
+      document.getElementById("musicBtn").textContent = "🎵 Brak ost.mp4";
+    });
+
+    bgmAudio.addEventListener("canplay", () => {
+      musicLoadError = false;
+      if (musicEnabled) {
+        document.getElementById("musicBtn").textContent = "🎵 Muzyka: ON";
+      }
+    });
+
     function startBackgroundMusic() {
-      if (!musicEnabled) return;
-      bgmAudio.play().catch(() => {});
+      if (!musicEnabled || musicLoadError) return;
+      bgmAudio.load();
+      const promise = bgmAudio.play();
+      if (promise && typeof promise.catch === "function") {
+        promise.catch(() => {});
+      }
     }
 
     function toggleMusic() {
+      if (musicLoadError) {
+        bgmAudio.load();
+      }
       musicEnabled = !musicEnabled;
       const btn = document.getElementById("musicBtn");
       if (musicEnabled) {
@@ -858,7 +890,10 @@
     function playClip(audioEl) {
       if (!soundEnabled || !audioEl) return;
       audioEl.currentTime = 0;
-      audioEl.play().catch(() => {});
+      const promise = audioEl.play();
+      if (promise && typeof promise.catch === "function") {
+        promise.catch(() => {});
+      }
     }
 
     function spawnConfetti(count, colors) {
@@ -905,6 +940,7 @@
     let timeLeft = 30;
     let timerInterval = null;
 
+    const startBtn = document.getElementById("startBtn");
     const questionText = document.getElementById("questionText");
     const answerInput = document.getElementById("answerInput");
     const feedbackText = document.getElementById("feedbackText");
@@ -931,11 +967,17 @@
     }
 
     function startGame() {
-      startBackgroundMusic();
       document.getElementById("startBox").style.display = "none";
       gameBox.style.display = "block";
       loadQuestion();
     }
+
+    startBtn.addEventListener("click", () => {
+      if (musicEnabled && !musicLoadError) {
+        bgmAudio.play().catch(() => {});
+      }
+      startGame();
+    });
 
     function startTimer() {
       clearInterval(timerInterval);
