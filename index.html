@@ -1230,6 +1230,20 @@
       const input = normalize(rawInput);
       if (!input || input.length < 2) return null;
 
+      // W pytaniu 2 samo "ajczok" (i bezpośrednie odmiany tego słowa) nie zalicza żadnej frazy
+      if (isAjczokQuestion(questionIdx)) {
+        const singleStem = stemLike(input);
+        if (
+          input === "ajczok" ||
+          input === "ajczoka" ||
+          input === "ajczokiem" ||
+          input === "ajczoki" ||
+          singleStem === "ajczok"
+        ) {
+          return null;
+        }
+      }
+
       // Najpierw dokładne dopasowanie w danym progu rzadkości
       for (const item of list) {
         if (findExactOrCoreMatch(rawInput, item, questionIdx)) return item;
