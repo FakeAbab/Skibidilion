@@ -1018,7 +1018,8 @@
     }
 
     // Zwraca wszystkie warianty danej odpowiedzi: pełny tekst, wariant bez nawiasów oraz treści samych nawiasów
-    function getAnswerVariants(target) {
+    // Wyjątek: w pytaniu 2 (o ajczoku) samo słowo "ajczok" z nawiasu nie zalicza całej frazy
+    function getAnswerVariants(target, questionIdx = -1) {
       const variants = new Set();
       const fullNorm = normalize(target);
       if (fullNorm) variants.add(fullNorm);
@@ -1030,7 +1031,9 @@
       let match;
       while ((match = parenRegex.exec(target)) !== null) {
         const innerNorm = normalize(match[1]);
-        if (innerNorm) variants.add(innerNorm);
+        if (!innerNorm) continue;
+        if (isAjczokQuestion(questionIdx) && innerNorm === "ajczok") continue;
+        variants.add(innerNorm);
       }
 
       return Array.from(variants);
@@ -1085,7 +1088,7 @@
       const expandedInput = ajczokOnly ? rawInput : applySynonyms(rawInput);
       const input = normalize(expandedInput);
       const { tNorm, coreTokens } = analyzeTargetAnswer(target, questionIdx);
-      const variants = getAnswerVariants(target);
+      const variants = getAnswerVariants(target, questionIdx);
 
       if (variants.includes(input)) return true;
 
@@ -1132,7 +1135,7 @@
       const expandedInput = ajczokOnly ? rawInput : applySynonyms(rawInput);
       const input = normalize(expandedInput);
       const { tNorm, tokens, coreTokens } = analyzeTargetAnswer(target, questionIdx);
-      const variants = getAnswerVariants(target);
+      const variants = getAnswerVariants(target, questionIdx);
 
       if (NO_TYPO_CORRECTION_ANSWERS.has(tNorm)) {
         return false;
