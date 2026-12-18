@@ -8,7 +8,7 @@
     :root {
       --bg-sky-top: #0f172a;
       --bg-sky-bottom: #1e293b;
-      --card-bg: rgba(15, 23, 42, 0.92);
+      --card-bg: rgba(15, 23, 42, 0.94);
       --card-border: rgba(148, 163, 184, 0.25);
       --text-main: #f8fafc;
       --text-muted: #94a3b8;
@@ -16,7 +16,13 @@
       --accent-hover: #0ea5e9;
       --success: #22c55e;
       --danger: #ef4444;
-      --gold: #fbbf24;
+
+      /* Kolory rzadkości wymagane w grze */
+      --rarity-1: #9ca3af; /* Larp - szary */
+      --rarity-2: #3b82f6; /* Całkiem obvious - niebieski */
+      --rarity-3: #ef4444; /* Całkiem rare - czerwony */
+      --rarity-4: #a855f7; /* Elitarna piłka wiedza - fioletowy */
+      --rarity-5: #fbbf24; /* ONE IN SKIBIDILION - złoty */
     }
 
     * { box-sizing: border-box; }
@@ -45,6 +51,27 @@
       40% { transform: translate(10px, -6px) rotate(0.8deg); }
       60% { transform: translate(-8px, 4px) rotate(-0.5deg); }
       80% { transform: translate(8px, -4px) rotate(0.5deg); }
+    }
+
+    @keyframes glowPulse {
+      0%, 100% { opacity: 0.75; filter: drop-shadow(0 0 6px #fef08a); }
+      50% { opacity: 1; filter: drop-shadow(0 0 16px #fde047); }
+    }
+
+    .rarity-c1 { color: var(--rarity-1) !important; }
+    .rarity-c2 { color: var(--rarity-2) !important; }
+    .rarity-c3 { color: var(--rarity-3) !important; }
+    .rarity-c4 { color: var(--rarity-4) !important; }
+    .rarity-c5 { color: var(--rarity-5) !important; }
+
+    .rarity-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      background: rgba(2, 6, 23, 0.85);
+      border: 1px solid currentColor;
     }
 
     /* Góra - elegancki nagłówek */
@@ -100,15 +127,43 @@
       left: 50%;
       top: 24px;
       transform: translateX(-50%);
-      width: min(720px, calc(100% - 32px));
+      width: min(740px, calc(100% - 32px));
       background: var(--card-bg);
       backdrop-filter: blur(12px);
       border: 1px solid var(--card-border);
       border-radius: 18px;
       padding: 22px;
-      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.65);
       z-index: 35;
       transition: top 0.9s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .game-box.answered-highlight {
+      border-color: rgba(248, 250, 252, 0.45);
+      box-shadow: 0 24px 65px rgba(0, 0, 0, 0.82);
+    }
+
+    .submitted-banner {
+      display: none;
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: rgba(2, 6, 23, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      text-align: center;
+    }
+
+    .submitted-answer-line {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #ffffff;
+      margin-bottom: 6px;
+      word-break: break-word;
+    }
+
+    .submitted-meta-line {
+      font-size: 0.96rem;
+      font-weight: 700;
     }
 
     button {
@@ -198,14 +253,14 @@
       font-weight: 600;
     }
 
-    .zone-pill {
-      background: rgba(251, 191, 36, 0.12);
-      color: var(--gold);
-      border: 1px solid rgba(251, 191, 36, 0.3);
+    .depth-pill {
+      background: rgba(148, 163, 184, 0.14);
+      color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.35);
       padding: 5px 12px;
       border-radius: 999px;
       font-size: 0.85rem;
-      font-weight: 600;
+      font-weight: 700;
     }
 
     .timer-badge {
@@ -261,9 +316,9 @@
     }
 
     .feedback {
-      margin-top: 14px;
+      margin-top: 12px;
       font-size: 1rem;
-      font-weight: 600;
+      font-weight: 700;
       min-height: 24px;
       line-height: 1.4;
       text-align: center;
@@ -292,56 +347,43 @@
       flex-wrap: wrap;
     }
 
-    /* Ocean w stylu Painta - wydłużony na głębokie nurkowanie */
+    /* Bardzo długa woda - schodzenie w coraz ciemniejsze głębiny */
     .ocean-wrapper {
       position: relative;
       width: 100%;
-      height: 3600px;
+      height: 7200px;
       background: linear-gradient(
         to bottom,
         #1e90ff 0%,
-        #0066cc 18%,
-        #004080 42%,
-        #001f4d 70%,
-        #000814 100%
+        #0b63ce 14%,
+        #073b78 30%,
+        #042147 50%,
+        #021024 72%,
+        #010712 88%,
+        #000308 100%
       );
       overflow: hidden;
     }
 
-    .zone {
+    .depth-marker {
       position: absolute;
-      left: 0;
-      width: 100%;
-      height: 20%;
-      border-bottom: 2px dashed rgba(255, 255, 255, 0.25);
-      padding: 14px 22px;
-      color: #fff;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-    }
-
-    .zone-label {
-      background: rgba(15, 23, 42, 0.72);
-      backdrop-filter: blur(6px);
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      border-radius: 12px;
-      padding: 8px 14px;
-      font-size: 1rem;
-      font-weight: 700;
-      max-width: 300px;
-    }
-
-    .zone-label.rarity-5 {
-      border-color: var(--gold);
-      color: var(--gold);
-      box-shadow: 0 0 18px rgba(251, 191, 36, 0.35);
-    }
-
-    .zone-points {
-      font-size: 0.85rem;
+      left: 18px;
+      transform: translateY(-50%);
+      background: rgba(2, 6, 23, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.28);
       color: #cbd5e1;
-      font-weight: 500;
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .depth-marker.abyss {
+      color: #f87171;
+      border-color: rgba(248, 113, 113, 0.35);
     }
 
     #diver {
@@ -359,7 +401,12 @@
     .paint-art {
       position: absolute;
       pointer-events: none;
-      opacity: 0.9;
+      opacity: 0.92;
+      z-index: 4;
+    }
+
+    .angler-lure {
+      animation: glowPulse 1.8s infinite ease-in-out;
     }
 
     .particle {
@@ -380,7 +427,7 @@
     /* Elegancki ekran końcowy */
     #endScreen {
       display: none;
-      max-width: 860px;
+      max-width: 920px;
       margin: 32px auto 60px;
       padding: 0 16px;
     }
@@ -404,7 +451,7 @@
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
       gap: 14px;
-      margin-bottom: 28px;
+      margin-bottom: 24px;
     }
 
     .stat-box {
@@ -427,6 +474,50 @@
       font-size: 1.55rem;
       font-weight: 800;
       color: var(--accent);
+    }
+
+    .chart-box {
+      background: rgba(2, 6, 23, 0.72);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 26px;
+    }
+
+    .chart-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin: 0 0 12px;
+      color: var(--text-main);
+    }
+
+    .chart-canvas-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    #answersChart {
+      display: block;
+      width: 100%;
+      min-width: 640px;
+      height: 360px;
+      border-radius: 10px;
+    }
+
+    .chart-answers-list {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 8px;
+    }
+
+    .chart-answer-chip {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 0.88rem;
+      line-height: 1.35;
     }
 
     .summary-heading {
@@ -468,7 +559,7 @@
     .user-pick.hit {
       background: rgba(34, 197, 94, 0.12);
       border: 1px solid rgba(34, 197, 94, 0.35);
-      color: #86efac;
+      color: #f8fafc;
     }
 
     .user-pick.miss {
@@ -502,7 +593,7 @@
       justify-content: space-between;
       align-items: center;
       font-size: 0.94rem;
-      font-weight: 600;
+      font-weight: 700;
       user-select: none;
       transition: background 0.15s ease;
     }
@@ -541,11 +632,11 @@
       border-top: 1px solid rgba(148, 163, 184, 0.12);
     }
 
-    .tier-1 summary { border-left: 4px solid #64748b; }
-    .tier-2 summary { border-left: 4px solid #22c55e; }
-    .tier-3 summary { border-left: 4px solid #38bdf8; }
-    .tier-4 summary { border-left: 4px solid #a855f7; }
-    .tier-5 summary { border-left: 4px solid #f59e0b; color: var(--gold); }
+    .tier-1 summary { border-left: 4px solid var(--rarity-1); color: var(--rarity-1); }
+    .tier-2 summary { border-left: 4px solid var(--rarity-2); color: var(--rarity-2); }
+    .tier-3 summary { border-left: 4px solid var(--rarity-3); color: var(--rarity-3); }
+    .tier-4 summary { border-left: 4px solid var(--rarity-4); color: var(--rarity-4); }
+    .tier-5 summary { border-left: 4px solid var(--rarity-5); color: var(--rarity-5); }
   </style>
 </head>
 <body>
@@ -560,7 +651,7 @@
     <div class="subtitle">Jak dobrze znasz Skibidi? Jesteś Larper czy prawdziwy Ajczok type knowledgde?</div>
 
     <div class="start-box" id="startBox">
-      <p class="start-info">7 pytań • 30 sekund na każde • schodzisz coraz głębiej w głąb</p>
+      <p class="start-info">7 pytań • 30 sekund na każde • punktacja 10 / 25 / 50 / 75 / 100 pkt</p>
       <button class="btn-start" id="startBtn">ROZPOCZNIJ</button>
     </div>
   </div>
@@ -584,18 +675,37 @@
         </div>
       </div>
 
+      <!-- Wykres odpowiedzi gracza do screena -->
+      <div class="chart-box" id="screenChartBox">
+        <div class="chart-title">Wykres odpowiedzi i punktów na poszczególne pytania (pod screena)</div>
+        <div class="chart-canvas-wrap">
+          <canvas id="answersChart" width="840" height="360"></canvas>
+        </div>
+        <div class="chart-answers-list" id="chartAnswersChips"></div>
+      </div>
+
       <div class="summary-heading">Podsumowanie pytań i kategorii rzadkości (kliknij kategorię, aby rozwinąć odpowiedzi):</div>
       <div id="summaryContainer"></div>
     </div>
   </div>
 
-  <!-- Ocean w stylu Painta + podążający panel gry -->
+  <!-- Bardzo długa woda + podążający panel gry -->
   <div class="ocean-wrapper" id="ocean">
+    <div class="depth-marker" style="top: 160px;">80 m</div>
+    <div class="depth-marker" style="top: 800px;">400 m</div>
+    <div class="depth-marker" style="top: 1600px;">800 m</div>
+    <div class="depth-marker" style="top: 2400px;">1200 m</div>
+    <div class="depth-marker" style="top: 3200px;">1600 m</div>
+    <div class="depth-marker abyss" style="top: 4000px;">2000 m • Strefa mroku</div>
+    <div class="depth-marker abyss" style="top: 4800px;">2400 m • Głębiny</div>
+    <div class="depth-marker abyss" style="top: 5600px;">2800 m • Otchłań</div>
+    <div class="depth-marker abyss" style="top: 6400px;">3200 m • Sam dół</div>
+
     <div class="game-box" id="gameBox">
       <div class="top-meta">
         <div class="meta-group">
           <span class="q-pill" id="questionCounter">Pytanie 1 / 7</span>
-          <span class="zone-pill" id="zoneIndicator">Strefa: Powierzchnia</span>
+          <span class="depth-pill" id="panelDepthBadge">Głębokość: 160 m</span>
         </div>
         <span class="timer-badge" id="timerDisplay">⏱️ 30s</span>
       </div>
@@ -605,31 +715,19 @@
         <button id="diveBtn" onclick="checkAnswer()">NURKUJ!</button>
       </div>
       <div class="feedback" id="feedbackText"></div>
+      <div class="submitted-banner" id="submittedBanner">
+        <div class="submitted-answer-line" id="submittedAnswerText"></div>
+        <div class="submitted-meta-line" id="submittedRarityLine"></div>
+      </div>
       <button class="btn-next" id="nextBtn" onclick="nextQuestion()">Następne pytanie →</button>
       <div class="score-bar">
         <span>Wynik: <strong id="scoreDisplay">0</strong> pkt</span>
-        <span>Głębokość: <strong id="depthDisplay">0</strong> m</span>
+        <span>Głębokość: <strong id="depthDisplay">160</strong> m</span>
         <div class="bar-actions">
           <button class="btn-mini" id="musicBtn" onclick="toggleMusic()">🎵 Muzyka: ON</button>
           <button class="btn-mini" id="soundBtn" onclick="toggleSound()">🔊 SFX: ON</button>
         </div>
       </div>
-    </div>
-
-    <div class="zone" style="top: 0%;">
-      <div class="zone-label">1. Larp<br><span class="zone-points">100 pkt | +50m</span></div>
-    </div>
-    <div class="zone" style="top: 20%;">
-      <div class="zone-label">2. Całkiem obvious<br><span class="zone-points">250 pkt | +130m</span></div>
-    </div>
-    <div class="zone" style="top: 40%;">
-      <div class="zone-label">3. Całkiem rare<br><span class="zone-points">500 pkt | +240m</span></div>
-    </div>
-    <div class="zone" style="top: 60%;">
-      <div class="zone-label">4. Elitarna piłka wiedza<br><span class="zone-points">1000 pkt | +380m</span></div>
-    </div>
-    <div class="zone" style="top: 80%;">
-      <div class="zone-label rarity-5">5. ONE IN SKIBIDILION<br><span class="zone-points">2500 pkt | +600m</span></div>
     </div>
 
     <!-- Nurek -->
@@ -645,46 +743,79 @@
       </svg>
     </div>
 
-    <!-- Rybki i glony w stylu Painta -->
-    <svg class="paint-art" style="top: 8%; right: 12%; width: 120px;" viewBox="0 0 120 70">
+    <!-- Górne rybki w stylu Painta -->
+    <svg class="paint-art" style="top: 320px; right: 10%; width: 120px;" viewBox="0 0 120 70">
       <path d="M 20 35 Q 55 5 90 35 Q 55 65 20 35 Z" fill="#ff9900" stroke="#000" stroke-width="4"/>
       <polygon points="90,35 115,15 115,55" fill="#ff6600" stroke="#000" stroke-width="4"/>
       <circle cx="40" cy="28" r="5" fill="#fff" stroke="#000" stroke-width="3"/>
       <circle cx="39" cy="28" r="2" fill="#000"/>
     </svg>
-    <svg class="paint-art" style="top: 32%; left: 10%; width: 110px; transform: scaleX(-1);" viewBox="0 0 120 70">
+    <svg class="paint-art" style="top: 1250px; left: 9%; width: 115px; transform: scaleX(-1);" viewBox="0 0 120 70">
       <path d="M 20 35 Q 50 10 85 35 Q 50 60 20 35 Z" fill="#00ff99" stroke="#000" stroke-width="4"/>
       <polygon points="85,35 110,18 110,52" fill="#00cc66" stroke="#000" stroke-width="4"/>
       <circle cx="38" cy="28" r="5" fill="#fff" stroke="#000" stroke-width="3"/>
       <circle cx="37" cy="28" r="2" fill="#000"/>
     </svg>
-    <svg class="paint-art" style="top: 58%; right: 18%; width: 140px;" viewBox="0 0 140 80">
-      <path d="M 15 40 Q 60 5 100 40 Q 60 75 15 40 Z" fill="#cc33ff" stroke="#000" stroke-width="4"/>
-      <polygon points="100,40 130,15 130,65" fill="#9900cc" stroke="#000" stroke-width="4"/>
-      <circle cx="38" cy="30" r="6" fill="#ffeb3b" stroke="#000" stroke-width="3"/>
-      <circle cx="36" cy="30" r="2" fill="#000"/>
-      <path d="M 25 48 L 40 44" stroke="#000" stroke-width="3"/>
+
+    <!-- Głębinowe, straszniejsze stwory z świecącym wabikiem (anglerfish) -->
+    <svg class="paint-art" style="top: 2550px; right: 8%; width: 190px;" viewBox="0 0 200 120">
+      <path d="M 110 38 Q 145 5 170 28" fill="none" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/>
+      <circle class="angler-lure" cx="172" cy="30" r="10" fill="#fef08a" stroke="#f59e0b" stroke-width="3"/>
+      <ellipse cx="95" cy="70" rx="58" ry="36" fill="#1e1b4b" stroke="#000" stroke-width="5"/>
+      <polygon points="145,55 182,42 172,72 145,74" fill="#312e81" stroke="#000" stroke-width="4"/>
+      <polygon points="95,88 103,75 111,88" fill="#f8fafc"/>
+      <polygon points="114,88 122,75 130,88" fill="#f8fafc"/>
+      <polygon points="133,86 140,74 147,86" fill="#f8fafc"/>
+      <circle cx="128" cy="54" r="9" fill="#ef4444" stroke="#000" stroke-width="3"/>
+      <circle cx="129" cy="54" r="3" fill="#000"/>
     </svg>
-    <svg class="paint-art" style="bottom: 0; left: 5%; width: 90px; height: 220px;" viewBox="0 0 100 220">
-      <path d="M 20 220 Q 5 170 25 130 T 20 40" fill="none" stroke="#00cc44" stroke-width="10" stroke-linecap="round"/>
-      <path d="M 55 220 Q 75 160 45 110 T 60 20" fill="none" stroke="#00aa33" stroke-width="12" stroke-linecap="round"/>
+
+    <svg class="paint-art" style="top: 3950px; left: 7%; width: 205px; transform: scaleX(-1);" viewBox="0 0 200 120">
+      <path d="M 110 38 Q 148 4 172 28" fill="none" stroke="#64748b" stroke-width="4" stroke-linecap="round"/>
+      <circle class="angler-lure" cx="174" cy="30" r="11" fill="#fde047" stroke="#eab308" stroke-width="3"/>
+      <ellipse cx="95" cy="70" rx="60" ry="38" fill="#0f172a" stroke="#000" stroke-width="5"/>
+      <polygon points="145,54 185,40 174,73 145,75" fill="#1e293b" stroke="#000" stroke-width="4"/>
+      <polygon points="96,90 104,76 112,90" fill="#e2e8f0"/>
+      <polygon points="115,90 123,76 131,90" fill="#e2e8f0"/>
+      <polygon points="134,88 141,75 148,88" fill="#e2e8f0"/>
+      <circle cx="128" cy="54" r="9" fill="#f97316" stroke="#000" stroke-width="3"/>
+      <circle cx="129" cy="54" r="3" fill="#000"/>
     </svg>
-    <svg class="paint-art" style="bottom: 0; right: 8%; width: 110px; height: 200px;" viewBox="0 0 100 200">
-      <path d="M 30 200 Q 10 140 40 100 T 30 30" fill="none" stroke="#22dd55" stroke-width="11" stroke-linecap="round"/>
-      <path d="M 70 200 Q 90 150 60 100 T 75 10" fill="none" stroke="#009922" stroke-width="10" stroke-linecap="round"/>
+
+    <svg class="paint-art" style="top: 5350px; right: 7%; width: 210px;" viewBox="0 0 220 140">
+      <path d="M 118 42 Q 158 6 184 32" fill="none" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/>
+      <circle class="angler-lure" cx="186" cy="34" r="12" fill="#fef08a" stroke="#f59e0b" stroke-width="3"/>
+      <path d="M 25 85 Q 55 45 105 55 Q 155 62 175 95 Q 140 120 95 112 Q 55 118 25 85 Z" fill="#18181b" stroke="#000" stroke-width="5"/>
+      <path d="M 15 95 Q 35 125 60 112" fill="none" stroke="#27272a" stroke-width="8" stroke-linecap="round"/>
+      <path d="M 45 112 Q 70 138 92 115" fill="none" stroke="#27272a" stroke-width="8" stroke-linecap="round"/>
+      <circle cx="132" cy="70" r="10" fill="#dc2626" stroke="#000" stroke-width="3"/>
+      <circle cx="133" cy="70" r="3.5" fill="#fef08a"/>
     </svg>
-    <svg class="paint-art" style="bottom: 0; left: 0; width: 100%; height: 45px;" viewBox="0 0 1200 45" preserveAspectRatio="none">
-      <path d="M 0 25 Q 150 5 300 25 T 600 20 T 900 30 T 1200 15 L 1200 45 L 0 45 Z" fill="#e6c280" stroke="#8a6d3b" stroke-width="4"/>
+
+    <!-- Glony i dno -->
+    <svg class="paint-art" style="bottom: 0; left: 5%; width: 90px; height: 240px;" viewBox="0 0 100 240">
+      <path d="M 20 240 Q 5 185 25 140 T 20 40" fill="none" stroke="#065f46" stroke-width="10" stroke-linecap="round"/>
+      <path d="M 55 240 Q 75 175 45 120 T 60 20" fill="none" stroke="#047857" stroke-width="12" stroke-linecap="round"/>
+    </svg>
+    <svg class="paint-art" style="bottom: 0; right: 8%; width: 110px; height: 220px;" viewBox="0 0 100 220">
+      <path d="M 30 220 Q 10 155 40 110 T 30 30" fill="none" stroke="#064e3b" stroke-width="11" stroke-linecap="round"/>
+      <path d="M 70 220 Q 90 165 60 110 T 75 10" fill="none" stroke="#047857" stroke-width="10" stroke-linecap="round"/>
+    </svg>
+    <svg class="paint-art" style="bottom: 0; left: 0; width: 100%; height: 55px;" viewBox="0 0 1200 55" preserveAspectRatio="none">
+      <path d="M 0 30 Q 150 8 300 30 T 600 24 T 900 35 T 1200 18 L 1200 55 L 0 55 Z" fill="#334155" stroke="#0f172a" stroke-width="4"/>
     </svg>
   </div>
 
   <script>
+    const PX_TO_METERS = 0.5;
+
+    // Punktacja: Larp = 10, Całkiem obvious = 25, Całkiem rare = 50, Elitarna piłka wiedza = 75, ONE IN SKIBIDILION = 100
     const RARITY_META = {
-      1: { name: "Larp", points: 100, meters: 50, divePx: 260 },
-      2: { name: "Całkiem obvious", points: 250, meters: 130, divePx: 360 },
-      3: { name: "Całkiem rare", points: 500, meters: 240, divePx: 480 },
-      4: { name: "Elitarna piłka wiedza", points: 1000, meters: 380, divePx: 620 },
-      5: { name: "ONE IN SKIBIDILION", points: 2500, meters: 600, divePx: 820 }
+      1: { name: "Larp", points: 10, meters: 80, divePx: 160, cssClass: "rarity-c1", color: "#9ca3af" },
+      2: { name: "Całkiem obvious", points: 25, meters: 160, divePx: 320, cssClass: "rarity-c2", color: "#3b82f6" },
+      3: { name: "Całkiem rare", points: 50, meters: 260, divePx: 520, cssClass: "rarity-c3", color: "#ef4444" },
+      4: { name: "Elitarna piłka wiedza", points: 75, meters: 380, divePx: 760, cssClass: "rarity-c4", color: "#a855f7" },
+      5: { name: "ONE IN SKIBIDILION", points: 100, meters: 520, divePx: 1040, cssClass: "rarity-c5", color: "#fbbf24" }
     };
 
     const STOP_WORDS = new Set([
@@ -797,49 +928,59 @@
         .filter(w => w.length >= 3 && !STOP_WORDS.has(w));
     }
 
+    function tokenMatchesTypo(a, b) {
+      if (a === b) return true;
+      if (a.length >= 4 && b.length >= 4 && Math.abs(a.length - b.length) <= 1) {
+        return levenshtein(a, b) === 1;
+      }
+      if (a.length >= 7 && b.length >= 7 && Math.abs(a.length - b.length) <= 2) {
+        return levenshtein(a, b) <= 2;
+      }
+      return false;
+    }
+
     function isGoodMatch(rawInput, target) {
       const input = normalize(rawInput);
       const tNorm = normalize(target);
       if (!input || input.length < 2) return false;
 
-      const inputTokens = input.split(" ").filter(w => w.length > 0);
-      const meaningfulInput = inputTokens.filter(w => !STOP_WORDS.has(w));
-      if (meaningfulInput.length === 0) return false;
+      const inputTokens = input.split(" ").filter(Boolean);
+      const targetTokens = tNorm.split(" ").filter(Boolean);
 
       if (input === tNorm) return true;
+      if (tNorm.length >= 4 && Math.abs(input.length - tNorm.length) <= 1 && levenshtein(input, tNorm) === 1) {
+        return true;
+      }
+      if (tNorm.length >= 8 && Math.abs(input.length - tNorm.length) <= 2 && levenshtein(input, tNorm) <= 2) {
+        return true;
+      }
 
       const parenMatch = target.match(/\(([^)]+)\)/);
-      if (parenMatch && normalize(parenMatch[1]) === input) return true;
-
-      if (tNorm.length >= 5 && Math.abs(input.length - tNorm.length) <= 1) {
-        if (levenshtein(input, tNorm) === 1) return true;
-      }
-      if (tNorm.length >= 9 && Math.abs(input.length - tNorm.length) <= 2) {
-        if (levenshtein(input, tNorm) <= 2) return true;
-      }
-
-      if (tNorm.split(" ").length >= 3 && tNorm.length >= 14) {
-        if (input.length >= 9 && tNorm.startsWith(input)) {
+      if (parenMatch) {
+        const pNorm = normalize(parenMatch[1]);
+        if (input === pNorm) return true;
+        if (pNorm.length >= 4 && Math.abs(input.length - pNorm.length) <= 1 && levenshtein(input, pNorm) === 1) {
           return true;
         }
       }
 
-      const targetKw = getKeywords(target);
-      if (targetKw.length >= 2) {
-        let matchedKw = 0;
-        for (const tk of targetKw) {
-          const hasTk = meaningfulInput.some(ik => {
-            if (ik === tk) return true;
-            if (ik.length >= 5 && tk.length >= 5 && Math.abs(ik.length - tk.length) <= 1) {
-              return levenshtein(ik, tk) === 1;
-            }
-            return false;
-          });
-          if (hasTk) matchedKw++;
-        }
+      const meaningfulTarget = targetTokens.filter(w => !STOP_WORDS.has(w));
+      if (meaningfulTarget.length >= 2) {
+        const allMatched = meaningfulTarget.every(tw =>
+          inputTokens.some(iw => tokenMatchesTypo(iw, tw))
+        );
+        if (allMatched) return true;
+      }
 
-        if (matchedKw >= 2) return true;
-        if (targetKw.length === 2 && matchedKw === 1 && input.length >= 7 && targetKw.some(tk => tk.length >= 6 && meaningfulInput.includes(tk))) {
+      const kw = getKeywords(target);
+      if (kw.length >= 2) {
+        const hitCount = kw.filter(tk => inputTokens.some(iw => tokenMatchesTypo(iw, tk))).length;
+        if (hitCount >= 2) return true;
+      }
+
+      if (targetTokens.length >= 3 && tNorm.length >= 14) {
+        const firstTokens = targetTokens.slice(0, Math.min(3, targetTokens.length)).join(" ");
+        if (input.length >= 9 && (tNorm.startsWith(input) || firstTokens.startsWith(input))) {
           return true;
         }
       }
@@ -1002,13 +1143,13 @@
       document.body.classList.remove("shake-light", "shake-heavy");
       void document.body.offsetWidth;
       if (rarity === 3) {
-        spawnConfetti(20, ["#00e5ff", "#ffffff", "#2979ff"]);
+        spawnConfetti(20, ["#ef4444", "#ffffff", "#fca5a5"]);
       } else if (rarity === 4) {
         document.body.classList.add("shake-light");
-        spawnConfetti(45, ["#e040fb", "#7c4dff", "#ffeb3b"]);
+        spawnConfetti(45, ["#a855f7", "#d8b4fe", "#ffeb3b"]);
       } else if (rarity === 5) {
         document.body.classList.add("shake-heavy");
-        spawnConfetti(100, ["#ffd700", "#ff5722", "#ffeb3b", "#ffffff"]);
+        spawnConfetti(100, ["#fbbf24", "#f59e0b", "#fef08a", "#ffffff"]);
       }
     }
 
@@ -1022,7 +1163,6 @@
 
     let currentIndex = 0;
     let totalScore = 0;
-    let totalDepthMeters = 0;
     let diverTopPx = 320;
     let questionResolved = false;
     let history = [];
@@ -1033,10 +1173,13 @@
     const questionText = document.getElementById("questionText");
     const answerInput = document.getElementById("answerInput");
     const feedbackText = document.getElementById("feedbackText");
+    const submittedBanner = document.getElementById("submittedBanner");
+    const submittedAnswerText = document.getElementById("submittedAnswerText");
+    const submittedRarityLine = document.getElementById("submittedRarityLine");
     const scoreDisplay = document.getElementById("scoreDisplay");
     const depthDisplay = document.getElementById("depthDisplay");
+    const panelDepthBadge = document.getElementById("panelDepthBadge");
     const questionCounter = document.getElementById("questionCounter");
-    const zoneIndicator = document.getElementById("zoneIndicator");
     const timerDisplay = document.getElementById("timerDisplay");
     const diver = document.getElementById("diver");
     const diveBtn = document.getElementById("diveBtn");
@@ -1044,14 +1187,14 @@
     const gameBox = document.getElementById("gameBox");
     const ocean = document.getElementById("ocean");
 
-    function updateZoneIndicator() {
-      const ratio = diverTopPx / ocean.clientHeight;
-      let label = "1. Larp";
-      if (ratio >= 0.8) label = "5. ONE IN SKIBIDILION";
-      else if (ratio >= 0.6) label = "4. Elitarna piłka wiedza";
-      else if (ratio >= 0.4) label = "3. Całkiem rare";
-      else if (ratio >= 0.2) label = "2. Całkiem obvious";
-      zoneIndicator.textContent = `Strefa: ${label}`;
+    function getCurrentDepthMeters() {
+      return Math.round(diverTopPx * PX_TO_METERS);
+    }
+
+    function updateDepthDisplay() {
+      const m = getCurrentDepthMeters();
+      depthDisplay.textContent = m;
+      panelDepthBadge.textContent = `Głębokość: ${m} m`;
     }
 
     function syncDiverAndPanel(shouldScroll = false) {
@@ -1059,12 +1202,12 @@
       diverTopPx = Math.max(120, Math.min(maxDiverTop, diverTopPx));
       diver.style.top = `${diverTopPx}px`;
 
-      const boxHeight = gameBox.offsetHeight || 230;
+      const boxHeight = gameBox.offsetHeight || 240;
       const desiredBoxTop = diverTopPx - boxHeight - 16;
       const clampedBoxTop = Math.max(20, Math.min(ocean.clientHeight - boxHeight - 20, desiredBoxTop));
       gameBox.style.top = `${clampedBoxTop}px`;
 
-      updateZoneIndicator();
+      updateDepthDisplay();
 
       if (shouldScroll) {
         setTimeout(() => {
@@ -1107,15 +1250,31 @@
             questionResolved = true;
             diveBtn.disabled = true;
             answerInput.disabled = true;
+            playClip(wrongAudio);
+
+            const typed = answerInput.value.trim();
+            const depthNow = getCurrentDepthMeters();
+
             history[currentIndex] = {
-              user: answerInput.value.trim() || "(czas minął)",
+              user: typed || "Nic nie wpisano",
               matched: null,
               rarity: 0,
               points: 0,
-              meters: 0
+              meters: 0,
+              depthAtAnswer: depthNow
             };
+
             feedbackText.style.color = "#fca5a5";
-            feedbackText.textContent = "Czas minął! Kliknij przycisk poniżej, aby przejść dalej.";
+            feedbackText.textContent = typed
+              ? "Czas minął! Odpowiedź nie została zaliczona."
+              : "Nic nie wpisano";
+
+            submittedBanner.style.display = "block";
+            submittedAnswerText.textContent = typed || "Nic nie wpisano";
+            submittedRarityLine.className = "submitted-meta-line";
+            submittedRarityLine.style.color = "#fca5a5";
+            submittedRarityLine.textContent = "Czas upłynął • +0 pkt";
+
             revealNextButton();
           }
         }
@@ -1128,6 +1287,8 @@
       diveBtn.disabled = false;
       answerInput.disabled = false;
       nextBtn.style.display = "none";
+      submittedBanner.style.display = "none";
+      gameBox.classList.remove("answered-highlight");
       questionText.textContent = q.text;
       questionCounter.textContent = `Pytanie ${currentIndex + 1} / ${questions.length}`;
       answerInput.value = "";
@@ -1142,7 +1303,12 @@
       startBackgroundMusic();
       if (questionResolved) return;
       const raw = answerInput.value.trim();
-      if (!raw) return;
+      if (!raw) {
+        playClip(wrongAudio);
+        feedbackText.style.color = "#fca5a5";
+        feedbackText.textContent = "Nic nie wpisano";
+        return;
+      }
 
       const q = questions[currentIndex];
       let matched = null;
@@ -1151,12 +1317,15 @@
         const list = q.tiers[r] || [];
         const found = list.find(item => isGoodMatch(raw, item));
         if (found) {
+          const meta = RARITY_META[r];
           matched = {
             word: found,
             rarity: r,
-            points: RARITY_META[r].points,
-            meters: RARITY_META[r].meters,
-            divePx: RARITY_META[r].divePx
+            points: meta.points,
+            divePx: meta.divePx,
+            meters: Math.round(meta.divePx * PX_TO_METERS),
+            name: meta.name,
+            cssClass: meta.cssClass
           };
           break;
         }
@@ -1169,31 +1338,38 @@
         answerInput.disabled = true;
 
         totalScore += matched.points;
-        totalDepthMeters += matched.meters;
         scoreDisplay.textContent = totalScore;
-        depthDisplay.textContent = totalDepthMeters;
+
+        diverTopPx += matched.divePx;
+        const newDepth = Math.round(diverTopPx * PX_TO_METERS);
 
         history[currentIndex] = {
           user: raw,
           matched: matched.word,
           rarity: matched.rarity,
           points: matched.points,
-          meters: matched.meters
+          meters: matched.meters,
+          depthAtAnswer: newDepth
         };
 
-        diverTopPx += matched.divePx;
+        gameBox.classList.add("answered-highlight");
+        submittedBanner.style.display = "block";
+        submittedAnswerText.textContent = `Odpowiedź: ${raw}`;
+        submittedRarityLine.className = `submitted-meta-line ${matched.cssClass}`;
+        submittedRarityLine.textContent = `${matched.name} (dopasowano: "${matched.word}") • +${matched.points} pkt • +${matched.meters} m`;
+
+        feedbackText.className = `feedback ${matched.cssClass}`;
+        feedbackText.textContent = `Rzadkość: ${matched.name} (+${matched.points} pkt, +${matched.meters} m)`;
+
         syncDiverAndPanel(true);
-
-        feedbackText.style.color = matched.rarity === 5 ? "#fbbf24" : "#86efac";
-        feedbackText.textContent = `Trafione: "${matched.word}" — ${RARITY_META[matched.rarity].name}! (+${matched.points} pkt, +${matched.meters}m)`;
-
         revealNextButton();
         playClip(correctAudio);
         triggerRarityEffect(matched.rarity);
       } else {
         playClip(wrongAudio);
+        feedbackText.className = "feedback";
         feedbackText.style.color = "#fca5a5";
-        feedbackText.textContent = "Nie ma takiej odpowiedzi (albo wpisano zbyt ogólne słowo). Spróbuj jeszcze raz!";
+        feedbackText.textContent = "Nie ma takiej odpowiedzi. Spróbuj jeszcze raz!";
       }
     }
 
@@ -1207,6 +1383,101 @@
       }
     }
 
+    function renderAnswersChart() {
+      const canvas = document.getElementById("answersChart");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Tło wykresu pod screena
+      ctx.fillStyle = "#060d1c";
+      ctx.fillRect(0, 0, w, h);
+
+      const padLeft = 58;
+      const padRight = 24;
+      const padTop = 36;
+      const padBottom = 74;
+      const plotW = w - padLeft - padRight;
+      const plotH = h - padTop - padBottom;
+      const maxPts = 100;
+
+      // Siatka pozioma (0, 25, 50, 75, 100 pkt)
+      ctx.font = "600 12px Inter, sans-serif";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+
+      [0, 25, 50, 75, 100].forEach(tick => {
+        const y = padTop + plotH - (tick / maxPts) * plotH;
+        ctx.strokeStyle = tick === 0 ? "rgba(148,163,184,0.45)" : "rgba(148,163,184,0.14)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padLeft, y);
+        ctx.lineTo(w - padRight, y);
+        ctx.stroke();
+
+        ctx.fillStyle = "#94a3b8";
+        ctx.fillText(`${tick}`, padLeft - 10, y);
+      });
+
+      const count = questions.length;
+      const slotW = plotW / count;
+      const barW = Math.min(68, slotW * 0.56);
+
+      const chipsContainer = document.getElementById("chartAnswersChips");
+      chipsContainer.innerHTML = "";
+
+      questions.forEach((q, idx) => {
+        const entry = history[idx] || { user: "Nic nie wpisano", matched: null, rarity: 0, points: 0 };
+        const pts = entry.points || 0;
+        const rMeta = entry.rarity ? RARITY_META[entry.rarity] : null;
+        const barColor = rMeta ? rMeta.color : "#ef4444";
+
+        const xCenter = padLeft + idx * slotW + slotW / 2;
+        const barH = Math.max(4, (pts / maxPts) * plotH);
+        const yBar = padTop + plotH - barH;
+
+        // Słupek
+        ctx.fillStyle = barColor;
+        ctx.beginPath();
+        ctx.roundRect ? ctx.roundRect(xCenter - barW / 2, yBar, barW, barH, [8, 8, 2, 2]) : ctx.rect(xCenter - barW / 2, yBar, barW, barH);
+        ctx.fill();
+
+        // Wartość punktów nad słupkiem
+        ctx.fillStyle = "#f8fafc";
+        ctx.font = "800 13px Inter, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+        ctx.fillText(`${pts} pkt`, xCenter, yBar - 6);
+
+        // Podpis pytania na dole osi X
+        ctx.fillStyle = "#cbd5e1";
+        ctx.font = "700 12px Inter, sans-serif";
+        ctx.textBaseline = "top";
+        ctx.fillText(`P${idx + 1}`, xCenter, padTop + plotH + 10);
+
+        // Krótka odpowiedź gracza pod numerem pytania
+        const shortAns = entry.user.length > 14 ? entry.user.slice(0, 13) + "…" : entry.user;
+        ctx.fillStyle = barColor;
+        ctx.font = "600 11px Inter, sans-serif";
+        ctx.fillText(shortAns, xCenter, padTop + plotH + 28);
+
+        // Karta odpowiedzi pod wykresem do pełnego wglądu na screenie
+        const chip = document.createElement("div");
+        chip.className = "chart-answer-chip";
+        chip.style.borderLeft = `4px solid ${barColor}`;
+        chip.innerHTML = `
+          <div><strong>Pytanie ${idx + 1}:</strong> ${escapeHtml(entry.user)}</div>
+          <div style="color:${barColor}; font-weight:700; margin-top:2px;">
+            ${rMeta ? `${escapeHtml(rMeta.name)} (+${pts} pkt)` : "Brak trafienia (0 pkt)"}
+          </div>
+        `;
+        chipsContainer.appendChild(chip);
+      });
+    }
+
     function showEndScreen() {
       clearInterval(timerInterval);
       gameBox.style.display = "none";
@@ -1216,27 +1487,33 @@
 
       const hits = history.filter(h => h && h.matched).length;
       document.getElementById("finalScore").textContent = totalScore;
-      document.getElementById("finalDepth").textContent = totalDepthMeters;
+      document.getElementById("finalDepth").textContent = getCurrentDepthMeters();
       document.getElementById("finalHits").textContent = hits;
       document.getElementById("finalTotal").textContent = questions.length;
+
+      renderAnswersChart();
 
       const container = document.getElementById("summaryContainer");
       container.innerHTML = "";
 
       questions.forEach((q, idx) => {
-        const h = history[idx] || { user: "(brak)", matched: null, rarity: 0, points: 0, meters: 0 };
+        const h = history[idx] || { user: "Nic nie wpisano", matched: null, rarity: 0, points: 0, meters: 0 };
         const div = document.createElement("div");
         div.className = "summary-question";
 
-        const pickHtml = h.matched
-          ? `<div class="user-pick hit">
-               <span>Twoja odpowiedź: <strong>${escapeHtml(h.matched)}</strong> (${escapeHtml(RARITY_META[h.rarity].name)})</span>
-               <span>+${h.points} pkt • +${h.meters}m</span>
-             </div>`
-          : `<div class="user-pick miss">
-               <span>Twoja odpowiedź: <strong>${escapeHtml(h.user)}</strong> (brak trafienia)</span>
+        let pickHtml = "";
+        if (h.matched) {
+          const rMeta = RARITY_META[h.rarity];
+          pickHtml = `<div class="user-pick hit">
+               <span>Wpisano: <strong>${escapeHtml(h.user)}</strong> → <span class="rarity-badge ${rMeta.cssClass}">${escapeHtml(rMeta.name)}</span> <small style="color:#cbd5e1">(${escapeHtml(h.matched)})</small></span>
+               <span>+${h.points} pkt • +${h.meters} m</span>
+             </div>`;
+        } else {
+          pickHtml = `<div class="user-pick miss">
+               <span>Wpisano: <strong>${escapeHtml(h.user)}</strong> (brak trafienia)</span>
                <span>0 pkt</span>
              </div>`;
+        }
 
         let accordionsHtml = `<div class="tiers-accordion">`;
         for (let r = 1; r <= 5; r++) {
