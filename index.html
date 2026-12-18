@@ -828,6 +828,11 @@
       "krol", "wladca", "cesarz", "niszczyciel", "czlowiek", "ten", "ktorego", "stara", "jezdzi", "audi"
     ]);
 
+    // Znormalizowane odpowiedzi wyłączone całkowicie z autokorekty / literówek
+    const NO_TYPO_CORRECTION_ANSWERS = new Set([
+      "ajczk"
+    ]);
+
     const questions = [
       {
         text: "1. Wymień miejsce publiczne oznaczone na google maps z Oblin-Grądki Lucina lub Sulbin",
@@ -947,6 +952,7 @@
 
     function wordMatchesWithTypo(inputWord, targetWord) {
       if (!inputWord || !targetWord) return false;
+      if (NO_TYPO_CORRECTION_ANSWERS.has(targetWord)) return false;
       if (inputWord === targetWord) return true;
 
       if (targetWord.length <= 5) {
@@ -994,6 +1000,11 @@
     function findFuzzyMatch(rawInput, target, questionIdx) {
       const input = normalize(rawInput);
       const { tNorm, tokens, coreTokens } = analyzeTargetAnswer(target, questionIdx);
+
+      // Wyłączone z autokorekty hasła zaliczają się wyłącznie po dokładnym dopasowaniu w KROKU 1
+      if (NO_TYPO_CORRECTION_ANSWERS.has(tNorm)) {
+        return false;
+      }
 
       if (tNorm.length >= 4 && Math.abs(input.length - tNorm.length) <= 1 && levenshtein(input, tNorm) === 1) {
         return true;
