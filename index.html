@@ -841,7 +841,6 @@
     // Słownik synonimów i równoważnych określeń (klucz = wpisany synonim, wartość = znormalizowane lub docelowe hasło)
     const SYNONYMS_MAP = {
       "zbanowanie parkura": "ban parkura",
-      "banowanie parkura": "ban parkura",
       "ban na parkura": "ban parkura",
       "zbanowanie": "ban",
       "banowanie": "ban",
@@ -869,14 +868,12 @@
       "gta 5": "grand theft auto v gta v",
       "gta v": "grand theft auto v gta v",
       "grand theft auto": "grand theft auto v gta v",
-      "grubas": "grubas",
       "otylosc": "grubas",
       "zapasiony": "grubas",
       "utuczony": "tucznik",
       "swiniak": "swinia",
       "knurzyna": "knurzysko",
       "lodowka": "chodzaca lodowka",
-      "spiżarnia": "mobilna spizarnia",
       "spizarnia": "mobilna spizarnia",
       "kebab": "kebabowy tytan",
       "paczek": "paczkoma 3000"
@@ -1153,10 +1150,13 @@
       }
 
       if (coreTokens.length === 0 && tokens.length > 0) {
-        if (inputTokens.length > 3) return false;
-        return tokens.some(tt =>
-          queryTokens.some(qt => wordMatchesWithTypo(qt, tt))
-        );
+        if (inputTokens.length > 2) return false;
+        const primaryTarget = tokens[0];
+        return queryTokens.some(qt => {
+          if (qt === primaryTarget || stemLike(qt) === stemLike(primaryTarget)) return true;
+          if (qt.startsWith(primaryTarget) && primaryTarget.length >= 4) return true;
+          return Math.abs(qt.length - primaryTarget.length) <= 1 && levenshtein(qt, primaryTarget) === 1;
+        });
       }
 
       return false;
