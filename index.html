@@ -28,7 +28,7 @@
       z-index: 10;
     }
 
-    .logo-gif {
+    .logo-img {
       display: block;
       max-width: 92%;
       width: 520px;
@@ -117,7 +117,7 @@
     .ocean-wrapper {
       position: relative;
       width: 100%;
-      height: 1250px;
+      height: 1250px; /* Wysokość całej głębiny */
       background: linear-gradient(
         to bottom,
         #1e90ff 0%,
@@ -176,12 +176,20 @@
       pointer-events: none;
       opacity: 0.9;
     }
+
+    .bubbles {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
   </style>
 </head>
 <body>
 
   <div class="header-sky">
-    <img src="slimakajki/SKIBIDILIONLOGO.gif" alt="Skibidilion logo" class="logo-gif" />
+    <img src="slimakajki/SKIBIDILIONLOGO.gif" alt="SKIBIDILION" class="logo-img" />
     <div class="subtitle">Jak dobrze znasz Skibidi? Jesteś Larper czy prawdziwy Ajczok type knowledgde?</div>
 
     <div class="game-box">
@@ -241,10 +249,14 @@
     <!-- Nurek w stylu Painta -->
     <div id="diver">
       <svg viewBox="0 0 100 100" width="80" height="80">
+        <!-- Głowa -->
         <circle cx="50" cy="40" r="24" fill="#ffcc99" stroke="#000" stroke-width="5"/>
+        <!-- Maska / okulary -->
         <rect x="33" y="28" width="34" height="16" rx="4" fill="#00ffff" stroke="#000" stroke-width="4"/>
         <line x1="50" y1="28" x2="50" y2="44" stroke="#000" stroke-width="3"/>
+        <!-- Rurka -->
         <path d="M 68 35 L 82 35 L 82 10" fill="none" stroke="#ffeb3b" stroke-width="6" stroke-linecap="round"/>
+        <!-- Tułów i płetwy (koślawe) -->
         <path d="M 38 64 L 62 64 L 58 85 L 42 85 Z" fill="#ff3366" stroke="#000" stroke-width="4"/>
         <line x1="42" y1="85" x2="32" y2="98" stroke="#ffeb3b" stroke-width="6" stroke-linecap="round"/>
         <line x1="58" y1="85" x2="68" y2="98" stroke="#ffeb3b" stroke-width="6" stroke-linecap="round"/>
@@ -293,6 +305,8 @@
   </div>
 
   <script>
+    // PLACEHOLDERY PYTAŃ I ODPOWIEDZI (zaraz podmienimy na Twoje)
+    // rarity: 1 = najczęstsza (góra), 5 = legendarna (dno)
     const questions = [
       {
         text: "Pytanie przykładowe #1: Kto z grupy zawsze się spóźnia?",
@@ -346,12 +360,14 @@
         totalScore += match.points;
         scoreDisplay.textContent = totalScore;
 
+        // Przeliczenie głębokości w oceanie (0% do 85%)
         const targetPercent = (match.rarity - 1) * 20 + 6;
         diver.style.top = `${targetPercent}%`;
 
         feedbackText.style.color = "#008000";
         feedbackText.textContent = `Trafione! Kategoria #${match.rarity} (+${match.points} pkt)`;
 
+        // Automatycznie przewiń widok do nurka
         setTimeout(() => {
           diver.scrollIntoView({ behavior: "smooth", block: "center" });
         }, 300);
@@ -367,10 +383,12 @@
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
+    // Enter wysyła odpowiedź
     answerInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter") checkAnswer();
     });
 
+    // Start
     loadQuestion();
   </script>
 
