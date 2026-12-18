@@ -93,6 +93,15 @@
       filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.45));
     }
 
+    .end-logo-img {
+      display: block;
+      max-width: 85%;
+      width: 380px;
+      height: auto;
+      margin: 0 auto 14px;
+      filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.55));
+    }
+
     .subtitle {
       font-size: 1.05rem;
       margin: 14px auto 22px;
@@ -347,11 +356,11 @@
       flex-wrap: wrap;
     }
 
-    /* Bardzo długa woda - schodzenie w coraz ciemniejsze głębiny */
+    /* Wyliczona długość wody: 7 x 1100 px + 280 px start + zapas na dno = 8160 px */
     .ocean-wrapper {
       position: relative;
       width: 100%;
-      height: 7200px;
+      height: 8160px;
       background: linear-gradient(
         to bottom,
         #1e90ff 0%,
@@ -389,7 +398,7 @@
     #diver {
       position: absolute;
       left: 50%;
-      top: 320px;
+      top: 280px;
       transform: translateX(-50%);
       width: 80px;
       height: 80px;
@@ -482,13 +491,6 @@
       border-radius: 16px;
       padding: 18px;
       margin-bottom: 26px;
-    }
-
-    .chart-title {
-      font-size: 1.1rem;
-      font-weight: 700;
-      margin: 0 0 12px;
-      color: var(--text-main);
     }
 
     .chart-canvas-wrap {
@@ -659,6 +661,7 @@
   <!-- Ekran końcowy -->
   <div id="endScreen">
     <div class="end-card">
+      <img src="slimakajki/SKIBIDILIONLOGO.gif" alt="SKIBIDILION" class="end-logo-img" />
       <h2>Koniec nurkowania</h2>
       <div class="stats-grid">
         <div class="stat-box">
@@ -677,7 +680,6 @@
 
       <!-- Wykres odpowiedzi gracza do screena -->
       <div class="chart-box" id="screenChartBox">
-        <div class="chart-title">Wykres odpowiedzi i punktów na poszczególne pytania (pod screena)</div>
         <div class="chart-canvas-wrap">
           <canvas id="answersChart" width="840" height="360"></canvas>
         </div>
@@ -691,21 +693,20 @@
 
   <!-- Bardzo długa woda + podążający panel gry -->
   <div class="ocean-wrapper" id="ocean">
-    <div class="depth-marker" style="top: 160px;">80 m</div>
-    <div class="depth-marker" style="top: 800px;">400 m</div>
-    <div class="depth-marker" style="top: 1600px;">800 m</div>
-    <div class="depth-marker" style="top: 2400px;">1200 m</div>
-    <div class="depth-marker" style="top: 3200px;">1600 m</div>
-    <div class="depth-marker abyss" style="top: 4000px;">2000 m • Strefa mroku</div>
-    <div class="depth-marker abyss" style="top: 4800px;">2400 m • Głębiny</div>
-    <div class="depth-marker abyss" style="top: 5600px;">2800 m • Otchłań</div>
-    <div class="depth-marker abyss" style="top: 6400px;">3200 m • Sam dół</div>
+    <div class="depth-marker" style="top: 280px;">140 m</div>
+    <div class="depth-marker" style="top: 1380px;">690 m</div>
+    <div class="depth-marker" style="top: 2480px;">1240 m</div>
+    <div class="depth-marker" style="top: 3580px;">1790 m</div>
+    <div class="depth-marker abyss" style="top: 4680px;">2340 m • Strefa mroku</div>
+    <div class="depth-marker abyss" style="top: 5780px;">2890 m • Głębiny</div>
+    <div class="depth-marker abyss" style="top: 6880px;">3440 m • Otchłań</div>
+    <div class="depth-marker abyss" style="top: 7980px;">3990 m • Sam dół</div>
 
     <div class="game-box" id="gameBox">
       <div class="top-meta">
         <div class="meta-group">
           <span class="q-pill" id="questionCounter">Pytanie 1 / 7</span>
-          <span class="depth-pill" id="panelDepthBadge">Głębokość: 160 m</span>
+          <span class="depth-pill" id="panelDepthBadge">Głębokość: 140 m</span>
         </div>
         <span class="timer-badge" id="timerDisplay">⏱️ 30s</span>
       </div>
@@ -722,7 +723,7 @@
       <button class="btn-next" id="nextBtn" onclick="nextQuestion()">Następne pytanie →</button>
       <div class="score-bar">
         <span>Wynik: <strong id="scoreDisplay">0</strong> pkt</span>
-        <span>Głębokość: <strong id="depthDisplay">160</strong> m</span>
+        <span>Głębokość: <strong id="depthDisplay">140</strong> m</span>
         <div class="bar-actions">
           <button class="btn-mini" id="musicBtn" onclick="toggleMusic()">🎵 Muzyka: ON</button>
           <button class="btn-mini" id="soundBtn" onclick="toggleSound()">🔊 SFX: ON</button>
@@ -750,7 +751,7 @@
       <circle cx="40" cy="28" r="5" fill="#fff" stroke="#000" stroke-width="3"/>
       <circle cx="39" cy="28" r="2" fill="#000"/>
     </svg>
-    <svg class="paint-art" style="top: 1250px; left: 9%; width: 115px; transform: scaleX(-1);" viewBox="0 0 120 70">
+    <svg class="paint-art" style="top: 1420px; left: 9%; width: 115px; transform: scaleX(-1);" viewBox="0 0 120 70">
       <path d="M 20 35 Q 50 10 85 35 Q 50 60 20 35 Z" fill="#00ff99" stroke="#000" stroke-width="4"/>
       <polygon points="85,35 110,18 110,52" fill="#00cc66" stroke="#000" stroke-width="4"/>
       <circle cx="38" cy="28" r="5" fill="#fff" stroke="#000" stroke-width="3"/>
@@ -758,7 +759,7 @@
     </svg>
 
     <!-- Głębinowe, straszniejsze stwory z świecącym wabikiem (anglerfish) -->
-    <svg class="paint-art" style="top: 2550px; right: 8%; width: 190px;" viewBox="0 0 200 120">
+    <svg class="paint-art" style="top: 2850px; right: 8%; width: 190px;" viewBox="0 0 200 120">
       <path d="M 110 38 Q 145 5 170 28" fill="none" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/>
       <circle class="angler-lure" cx="172" cy="30" r="10" fill="#fef08a" stroke="#f59e0b" stroke-width="3"/>
       <ellipse cx="95" cy="70" rx="58" ry="36" fill="#1e1b4b" stroke="#000" stroke-width="5"/>
@@ -770,7 +771,7 @@
       <circle cx="129" cy="54" r="3" fill="#000"/>
     </svg>
 
-    <svg class="paint-art" style="top: 3950px; left: 7%; width: 205px; transform: scaleX(-1);" viewBox="0 0 200 120">
+    <svg class="paint-art" style="top: 4550px; left: 7%; width: 205px; transform: scaleX(-1);" viewBox="0 0 200 120">
       <path d="M 110 38 Q 148 4 172 28" fill="none" stroke="#64748b" stroke-width="4" stroke-linecap="round"/>
       <circle class="angler-lure" cx="174" cy="30" r="11" fill="#fde047" stroke="#eab308" stroke-width="3"/>
       <ellipse cx="95" cy="70" rx="60" ry="38" fill="#0f172a" stroke="#000" stroke-width="5"/>
@@ -782,7 +783,7 @@
       <circle cx="129" cy="54" r="3" fill="#000"/>
     </svg>
 
-    <svg class="paint-art" style="top: 5350px; right: 7%; width: 210px;" viewBox="0 0 220 140">
+    <svg class="paint-art" style="top: 6350px; right: 7%; width: 210px;" viewBox="0 0 220 140">
       <path d="M 118 42 Q 158 6 184 32" fill="none" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/>
       <circle class="angler-lure" cx="186" cy="34" r="12" fill="#fef08a" stroke="#f59e0b" stroke-width="3"/>
       <path d="M 25 85 Q 55 45 105 55 Q 155 62 175 95 Q 140 120 95 112 Q 55 118 25 85 Z" fill="#18181b" stroke="#000" stroke-width="5"/>
@@ -808,14 +809,15 @@
 
   <script>
     const PX_TO_METERS = 0.5;
+    const START_DIVER_TOP = 280;
 
-    // Punktacja: Larp = 10, Całkiem obvious = 25, Całkiem rare = 50, Elitarna piłka wiedza = 75, ONE IN SKIBIDILION = 100
+    // 7 pytań x 1100 px dla rzadkości 5 = 7700 px -> 280 + 7700 = 7980 px na 7. pytaniu (sam dół na końcu)
     const RARITY_META = {
-      1: { name: "Larp", points: 10, meters: 80, divePx: 160, cssClass: "rarity-c1", color: "#9ca3af" },
-      2: { name: "Całkiem obvious", points: 25, meters: 160, divePx: 320, cssClass: "rarity-c2", color: "#3b82f6" },
-      3: { name: "Całkiem rare", points: 50, meters: 260, divePx: 520, cssClass: "rarity-c3", color: "#ef4444" },
-      4: { name: "Elitarna piłka wiedza", points: 75, meters: 380, divePx: 760, cssClass: "rarity-c4", color: "#a855f7" },
-      5: { name: "ONE IN SKIBIDILION", points: 100, meters: 520, divePx: 1040, cssClass: "rarity-c5", color: "#fbbf24" }
+      1: { name: "Larp", points: 10, divePx: 220, cssClass: "rarity-c1", color: "#9ca3af" },
+      2: { name: "Całkiem obvious", points: 25, divePx: 440, cssClass: "rarity-c2", color: "#3b82f6" },
+      3: { name: "Całkiem rare", points: 50, divePx: 660, cssClass: "rarity-c3", color: "#ef4444" },
+      4: { name: "Elitarna piłka wiedza", points: 75, divePx: 880, cssClass: "rarity-c4", color: "#a855f7" },
+      5: { name: "ONE IN SKIBIDILION", points: 100, divePx: 1100, cssClass: "rarity-c5", color: "#fbbf24" }
     };
 
     const STOP_WORDS = new Set([
@@ -1163,7 +1165,7 @@
 
     let currentIndex = 0;
     let totalScore = 0;
-    let diverTopPx = 320;
+    let diverTopPx = START_DIVER_TOP;
     let questionResolved = false;
     let history = [];
     let timeLeft = 30;
@@ -1198,7 +1200,7 @@
     }
 
     function syncDiverAndPanel(shouldScroll = false) {
-      const maxDiverTop = ocean.clientHeight - 140;
+      const maxDiverTop = ocean.clientHeight - 160;
       diverTopPx = Math.max(120, Math.min(maxDiverTop, diverTopPx));
       diver.style.top = `${diverTopPx}px`;
 
@@ -1392,7 +1394,6 @@
 
       ctx.clearRect(0, 0, w, h);
 
-      // Tło wykresu pod screena
       ctx.fillStyle = "#060d1c";
       ctx.fillRect(0, 0, w, h);
 
@@ -1404,7 +1405,6 @@
       const plotH = h - padTop - padBottom;
       const maxPts = 100;
 
-      // Siatka pozioma (0, 25, 50, 75, 100 pkt)
       ctx.font = "600 12px Inter, sans-serif";
       ctx.textAlign = "right";
       ctx.textBaseline = "middle";
@@ -1439,32 +1439,27 @@
         const barH = Math.max(4, (pts / maxPts) * plotH);
         const yBar = padTop + plotH - barH;
 
-        // Słupek
         ctx.fillStyle = barColor;
         ctx.beginPath();
         ctx.roundRect ? ctx.roundRect(xCenter - barW / 2, yBar, barW, barH, [8, 8, 2, 2]) : ctx.rect(xCenter - barW / 2, yBar, barW, barH);
         ctx.fill();
 
-        // Wartość punktów nad słupkiem
         ctx.fillStyle = "#f8fafc";
         ctx.font = "800 13px Inter, sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "bottom";
         ctx.fillText(`${pts} pkt`, xCenter, yBar - 6);
 
-        // Podpis pytania na dole osi X
         ctx.fillStyle = "#cbd5e1";
         ctx.font = "700 12px Inter, sans-serif";
         ctx.textBaseline = "top";
         ctx.fillText(`P${idx + 1}`, xCenter, padTop + plotH + 10);
 
-        // Krótka odpowiedź gracza pod numerem pytania
         const shortAns = entry.user.length > 14 ? entry.user.slice(0, 13) + "…" : entry.user;
         ctx.fillStyle = barColor;
         ctx.font = "600 11px Inter, sans-serif";
         ctx.fillText(shortAns, xCenter, padTop + plotH + 28);
 
-        // Karta odpowiedzi pod wykresem do pełnego wglądu na screenie
         const chip = document.createElement("div");
         chip.className = "chart-answer-chip";
         chip.style.borderLeft = `4px solid ${barColor}`;
