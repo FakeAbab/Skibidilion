@@ -845,7 +845,7 @@
           1: ["Ajczoktwerk.mp4", "ajczokajki", "nowy rok nowy ja ajczok", "Ajczok stary"],
           2: ["Ajczok face", "Ajczok i mefedron", "Ukrzyżowanie Ajczoka", "Biczowanie Ajczoka", "Ajczok Rozgwiazda"],
           3: ["Whats in your head (ajczok)", "Ajczokus-Bukakus", "Ajczok Bukake", "Smyrkanie z darkinem", "kurczak ajczok (cs)", "Eldeński Władca ajczok", "Ajczok i zapora sieciowa windows defender"],
-          4: ["Ajczoczki", "AJCZK", "Ajczok A A Ajczok Ajczok", "Ajczokers", "Eye Choke"],
+          4: ["Ajczoczki", "AJCZK", "Ajczok A A Ajczok Ajczok", "Ajczokers", "Eye Choke", "ajczok i ajczok", "ajczoków dwóch"],
           5: ["Ajczok 2024/2025"]
         }
       },
@@ -970,6 +970,16 @@
       if (!input || input.length < 2) return false;
 
       const { tNorm, tokens, coreTokens } = analyzeTargetAnswer(target, questionIdx);
+
+      // Pełne dopasowanie lub drobna literówka w całej nazwie (działa też dla "ajczok i ajczok")
+      if (input === tNorm) return true;
+      if (tNorm.length >= 4 && Math.abs(input.length - tNorm.length) <= 1 && levenshtein(input, tNorm) === 1) {
+        return true;
+      }
+      if (tNorm.length >= 9 && Math.abs(input.length - tNorm.length) <= 2 && levenshtein(input, tNorm) <= 2) {
+        return true;
+      }
+
       const inputTokens = input.split(" ").filter(Boolean);
       const effectiveInputTokens = inputTokens.filter(w => !FILLER_WORDS.has(w));
       const queryTokens = effectiveInputTokens.length > 0 ? effectiveInputTokens : inputTokens;
@@ -981,15 +991,6 @@
           queryTokens.some(qt => wordMatchesWithTypo(qt, ct))
         );
         if (!hasAnyCoreMatch) return false;
-      }
-
-      // Pełne dopasowanie lub drobna literówka w całej nazwie
-      if (input === tNorm) return true;
-      if (tNorm.length >= 4 && Math.abs(input.length - tNorm.length) <= 1 && levenshtein(input, tNorm) === 1) {
-        return true;
-      }
-      if (tNorm.length >= 9 && Math.abs(input.length - tNorm.length) <= 2 && levenshtein(input, tNorm) <= 2) {
-        return true;
       }
 
       // Dopasowanie do skrótu/tagu w nawiasie np. (cs2) lub (dbd)
@@ -1009,7 +1010,6 @@
 
       // Gdy odpowiedź składa się z wielu słów-rdzeniowych (np. "barani zakatek", "meblo plyt", "jelenie zombie")
       if (coreTokens.length >= 2) {
-        // Gracz podał co najmniej 2 słowa rdzenia
         const matchedCoreCount = coreTokens.filter(ct =>
           queryTokens.some(qt => wordMatchesWithTypo(qt, ct))
         ).length;
@@ -1018,13 +1018,11 @@
           return true;
         }
 
-        // Gracz podał 1 wyraz, który jest wyraźnym, unikalnym słowem z rdzenia (np. "kulkotron", "paczkomat", "baryla", "smyrkanie")
         if (queryTokens.length === 1 && queryTokens[0].length >= 5) {
           return matchedCoreCount >= 1;
         }
       }
 
-      // Gdy nie ma osobnych słów-rdzeniowych (np. bardzo krótkie kody/frazeologie)
       if (coreTokens.length === 0 && tokens.length > 0) {
         return tokens.some(tt => queryTokens.some(qt => wordMatchesWithTypo(qt, tt)));
       }
