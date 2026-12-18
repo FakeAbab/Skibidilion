@@ -976,7 +976,7 @@
 
       if (input === tNorm) return true;
 
-      // Jeśli hasło wymaga pełnej frazy, nie zaliczamy go po samym pojedynczym słowie
+      // Hasło z tej listy wymaga wpisania całej frazy, a nie samego jednego słowa
       if (EXACT_PHRASE_ONLY_ANSWERS.has(tNorm)) {
         return false;
       }
@@ -1011,8 +1011,16 @@
       const input = normalize(rawInput);
       const { tNorm, tokens, coreTokens } = analyzeTargetAnswer(target, questionIdx);
 
-      // Wyłączone z autokorekty hasła zaliczają się wyłącznie po dokładnym dopasowaniu w KROKU 1
-      if (NO_TYPO_CORRECTION_ANSWERS.has(tNorm) || EXACT_PHRASE_ONLY_ANSWERS.has(tNorm)) {
+      if (NO_TYPO_CORRECTION_ANSWERS.has(tNorm)) {
+        return false;
+      }
+
+      // Dla haseł z EXACT_PHRASE_ONLY_ANSWERS dopuszczamy tylko literówkę w całej frazie,
+      // nigdy dopasowanie samego pojedynczego słowa typu "sołtys"
+      if (EXACT_PHRASE_ONLY_ANSWERS.has(tNorm)) {
+        if (Math.abs(input.length - tNorm.length) <= 2 && levenshtein(input, tNorm) <= 2) {
+          return true;
+        }
         return false;
       }
 
