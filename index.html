@@ -819,15 +819,20 @@
       5: { name: "ONE IN SKIBIDILION", points: 100, divePx: 1700, cssClass: "rarity-c5", color: "#fbbf24" }
     };
 
+    // Wspólne słowa, dopiski lokalne, skróty i ogólne określenia, które nie powinny blokować krótszych / ważniejszych słów
     const STOP_WORDS = new Set([
-      "w", "z", "i", "u", "o", "na", "do", "od", "po", "pw", "sw", "bm", "the", "in",
-      "ajczok", "ajczoka", "ajczokiem", "ajczoki", "skibidi", "skibidilion", "sulbiny", "sulbinach",
-      "lucina", "lucinie", "oblin", "gradki", "lord", "mega", "ultra", "big", "boss", "pan", "film", "soltys"
+      "w", "z", "i", "u", "o", "na", "do", "od", "po", "pw", "sw", "bm", "the", "in", "of", "by",
+      "ajczok", "ajczoka", "ajczokiem", "ajczoki", "skibidi", "skibidilion",
+      "sulbiny", "sulbinach", "sulbin", "lucina", "lucinie", "lucin",
+      "oblin", "gradki", "garwolin", "soltys",
+      "lord", "mega", "ultra", "big", "boss", "pan", "film", "pro", "max", "final",
+      "krol", "wladca", "cesarz", "niszczyciel", "czlowiek", "ten", "ktorego", "stara", "jezdzi", "audi",
+      "kulkotron", "pulpetron"
     ]);
 
     const questions = [
       {
-        text: "1. Wymień miejsce publiczne oznaczone na Google Maps z Oblin-Grądki, Lucina lub Sulbin",
+        text: "1. Wymień miejsce publiczne oznaczone na google maps z Oblin-Grądki Lucina lub Sulbin",
         tiers: {
           1: ["Ekolider", "Hetman Sulbiny", "Hotel & Restauracja Sulbin", "Plac Zabaw Sulbiny", "Park Sulbiny", "Kościół pw. św. Wojciecha BM w Lucinie"],
           2: ["Interdruk", "Auto Plus Paweł Talarek", "Gminne Centrum Animacji Kultury w Sulbinach", "Salon Fryzjerski NINA", "Paczkomat Inpost"],
@@ -837,7 +842,7 @@
         }
       },
       {
-        text: "2. podaj znany Powiedzenie / mem z ajczokiem",
+        text: "2. Podaj znane Powiedzenie/mem z ajczokiem",
         tiers: {
           1: ["Ajczoktwerk.mp4", "ajczokajki", "nowy rok nowy ja ajczok", "Ajczok stary"],
           2: ["Ajczok face", "Ajczok i mefedron", "Ukrzyżowanie Ajczoka", "Biczowanie Ajczoka", "Ajczok Rozgwiazda"],
@@ -847,7 +852,7 @@
         }
       },
       {
-        text: "3. nazwij duży event który miał miejsce na skibidi",
+        text: "3. Wymień duży event który odbył się na skibidi",
         tiers: {
           1: ["Stasiajki", "Ajczokajki", "Szukanie Tokena Fortnite"],
           2: ["Gril u Balasa", "sylwester u ababa", "team abab vs team parkur", "ban parkura", "kłótnia o endermany", "19stka peliego", "Działka u peliego", "18stka Piopio"],
@@ -867,7 +872,7 @@
         }
       },
       {
-        text: "5. Wymień grę, w której ktoś ze skibidi ma najwięcej godzin na Steam (byly brane pod uwage tylko osoby z publicznymi godzinami i profilem podpietym do dc)",
+        text: "5. ymien gre w której ktoś ze skibidi ma najwięcej godzin na steam (liczone tylko osoby z publicznymi godzinami i profilem steam podpiętym do discorda)",
         tiers: {
           1: ["counter strike 2 (cs2)", "Dead By Daylight (dbd)"],
           2: ["The Binding of Isaac: Rebirth", "Bloons 6 TD"],
@@ -877,7 +882,7 @@
         }
       },
       {
-        text: "6. Podaj nick osoby, w którym powtarzają się dwie różne litery (np. Piopio, xAbab)",
+        text: "6. Podaj nick osoby w której powtarzają się dwie różne litery (np. Piopio, xAbab)",
         tiers: {
           1: ["piopio", "xabab", "giogio", "rimurutokisaki"],
           2: ["nieintereresie", "krikat", "shikimotosky"],
@@ -887,7 +892,7 @@
         }
       },
       {
-        text: "7. wymien przezwisko na dzikusa",
+        text: "7. Podaj inne określenie na Dzikusa",
         tiers: {
           1: ["Opaśnik", "Siostrojebca", "Kazirodcza świnia", "Grubas", "Grubaś", "Pulpet", "Baleron", "Kloc", "Wieloryb", "Świnia", "Spaślak", "Tłuścioch", "Grubcio", "Brzuchacz", "Kabanos", "Tucznik", "Tłucznik"],
           2: ["Big Mac", "Słoń", "Świniobydle", "Obelix", "Big Chungus", "Czołg", "Tank", "Walec", "Kula", "Knur", "Knurzysko"],
@@ -923,19 +928,23 @@
       return dp[m][n];
     }
 
-    function getKeywords(text) {
+    function getMeaningfulTokens(text) {
       return normalize(text)
         .split(" ")
-        .filter(w => w.length >= 3 && !STOP_WORDS.has(w));
+        .filter(w => w.length >= 2 && !STOP_WORDS.has(w));
     }
 
     function tokenMatchesTypo(a, b) {
+      if (!a || !b) return false;
       if (a === b) return true;
-      if (a.length >= 4 && b.length >= 4 && Math.abs(a.length - b.length) <= 1) {
-        return levenshtein(a, b) === 1;
+      if (a.length >= 3 && b.length >= 3 && Math.abs(a.length - b.length) <= 1 && levenshtein(a, b) === 1) {
+        return true;
       }
-      if (a.length >= 7 && b.length >= 7 && Math.abs(a.length - b.length) <= 2) {
-        return levenshtein(a, b) <= 2;
+      if (a.length >= 5 && b.length >= 5 && Math.abs(a.length - b.length) <= 2 && levenshtein(a, b) <= 2) {
+        return true;
+      }
+      if (a.length >= 4 && b.length >= 5 && (b.startsWith(a) || a.startsWith(b))) {
+        return Math.abs(a.length - b.length) <= 3;
       }
       return false;
     }
@@ -948,42 +957,51 @@
       const inputTokens = input.split(" ").filter(Boolean);
       const targetTokens = tNorm.split(" ").filter(Boolean);
 
+      // Dokładne lub lekko literówkowe dopasowanie całej odpowiedzi
       if (input === tNorm) return true;
-      if (tNorm.length >= 4 && Math.abs(input.length - tNorm.length) <= 1 && levenshtein(input, tNorm) === 1) {
+      if (tNorm.length >= 3 && Math.abs(input.length - tNorm.length) <= 1 && levenshtein(input, tNorm) === 1) {
         return true;
       }
-      if (tNorm.length >= 8 && Math.abs(input.length - tNorm.length) <= 2 && levenshtein(input, tNorm) <= 2) {
+      if (tNorm.length >= 7 && Math.abs(input.length - tNorm.length) <= 2 && levenshtein(input, tNorm) <= 2) {
         return true;
       }
 
+      // Dopasowanie do zawartości w nawiasie np. (cs2) lub (ajczok)
       const parenMatch = target.match(/\(([^)]+)\)/);
       if (parenMatch) {
         const pNorm = normalize(parenMatch[1]);
         if (input === pNorm) return true;
-        if (pNorm.length >= 4 && Math.abs(input.length - pNorm.length) <= 1 && levenshtein(input, pNorm) === 1) {
+        if (pNorm.length >= 3 && Math.abs(input.length - pNorm.length) <= 1 && levenshtein(input, pNorm) === 1) {
           return true;
         }
       }
 
-      const meaningfulTarget = targetTokens.filter(w => !STOP_WORDS.has(w));
-      if (meaningfulTarget.length >= 2) {
-        const allMatched = meaningfulTarget.every(tw =>
-          inputTokens.some(iw => tokenMatchesTypo(iw, tw))
+      // Znaczące słowa odpowiedzi (po odrzuceniu np. "Sulbiny", "Lucinie", "Garwolin", "Lord", "Pan")
+      const meaningfulInput = getMeaningfulTokens(rawInput);
+      const meaningfulTarget = getMeaningfulTokens(target);
+
+      const coreInput = meaningfulInput.length > 0 ? meaningfulInput : inputTokens;
+      const coreTarget = meaningfulTarget.length > 0 ? meaningfulTarget : targetTokens;
+
+      // Jeśli wpisano 1 znaczące słowo (np. "chryzantemy", "unturned", "wafel", "kulkotron", "jelenie")
+      if (coreInput.length === 1 && coreTarget.length >= 1) {
+        const single = coreInput[0];
+        const matchesAnyCore = coreTarget.some(tw => tokenMatchesTypo(single, tw));
+        if (matchesAnyCore) return true;
+      }
+
+      // Jeśli wpisano więcej słów, wymagamy dopasowania dla każdego znaczącego słowa gracza
+      if (coreInput.length >= 2 && coreTarget.length >= 1) {
+        const allInputMatched = coreInput.every(iw =>
+          coreTarget.some(tw => tokenMatchesTypo(iw, tw))
         );
-        if (allMatched) return true;
+        if (allInputMatched) return true;
       }
 
-      const kw = getKeywords(target);
-      if (kw.length >= 2) {
-        const hitCount = kw.filter(tk => inputTokens.some(iw => tokenMatchesTypo(iw, tk))).length;
-        if (hitCount >= 2) return true;
-      }
-
-      if (targetTokens.length >= 3 && tNorm.length >= 14) {
-        const firstTokens = targetTokens.slice(0, Math.min(3, targetTokens.length)).join(" ");
-        if (input.length >= 9 && (tNorm.startsWith(input) || firstTokens.startsWith(input))) {
-          return true;
-        }
+      // Dopasowanie do początku dłuższej nazwy (np. "barani zakatek" -> "Barani Zakątek w Lucinie")
+      const coreTargetStr = coreTarget.join(" ");
+      if (input.length >= 4 && coreTargetStr.startsWith(input)) {
+        return true;
       }
 
       return false;
