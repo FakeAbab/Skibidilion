@@ -843,7 +843,6 @@
       "zbanowanie parkura": "ban parkura",
       "ban na parkura": "ban parkura",
       "zbanowanie": "ban",
-      "banowanie": "ban",
       "zbanowany": "ban",
       "kosciol w lucinie": "kosciol pw sw wojciecha bm w lucinie",
       "kosciol lucina": "kosciol pw sw wojciecha bm w lucinie",
@@ -876,7 +875,7 @@
       "lodowka": "chodzaca lodowka",
       "spizarnia": "mobilna spizarnia",
       "kebab": "kebabowy tytan",
-      "paczek": "paczkoma 3000"
+      "paczek": "paczkoma"
     };
 
     const questions = [
@@ -946,7 +945,7 @@
           1: ["Opaśnik", "Siostrojebca", "Kazirodcza świnia", "Grubas", "Grubaś", "Pulpet", "Baleron", "Kloc", "Wieloryb", "Świnia", "Spaślak", "Tłuścioch", "Grubcio", "Brzuchacz", "Kabanos", "Tucznik", "Tłucznik"],
           2: ["Big Mac", "Słoń", "Świniobydle", "Obelix", "Big Chungus", "Czołg", "Tank", "Walec", "Kula", "Knur", "Knurzysko"],
           3: ["Ultra Pulpet", "Mega Klusek", "Lord Baleron", "Czarny Pas w Jedzeniu", "chodząca lodówka", "Mobilna spiżarnia", "Magazyn kalorii", "Człowiek Michelin", "Boss Końcowy", "Final Boss", "Tryb XXL", "Kulkson", "Turbokloc", "MegaBąbel", "Król Drugiego Śniadania", "Smalcojad", "Olejojad"],
-          4: ["Lord Kaloryfer (ironicznie)", "Pączkomat 3000", "Michelin Prime", "Kulkotron", "Pulpetron", "Baryła.exe", "Big Chungus Pro Max", "Ziemniak Premium", "Gigapulpet", "Władca Lodówki", "Cesarz Kanapek", "Niszczyciel Krzeseł", "Człowiek-Kulka", "Mobilny bufet", "Nadmuchany ziemniak", "Omega Pulpet", "Kebabowy Tytan", "BOSS XXL", "Projekt 300 kg"],
+          4: ["Lord Kaloryfer", "Pączkomat", "Michelin Prime", "Kulkotron", "Pulpetron", "Baryła.exe", "Big Chungus Pro Max", "Ziemniak Premium", "Gigapulpet", "Władca Lodówki", "Cesarz Kanapek", "Niszczyciel Krzeseł", "Człowiek-Kulka", "Mobilny bufet", "Nadmuchany ziemniak", "Omega Pulpet", "Kebabowy Tytan", "BOSS XXL", "Projekt 300 kg"],
           5: ["ten którego stara jeździ audi"]
         }
       }
@@ -987,7 +986,7 @@
       return dp[m][n];
     }
 
-    // Rozszerzony rdzeń słowa łapiący dłuższe formy (np. "banowanie" -> "ban", "ukrzyzowanie" -> "ukrzyzowanie", odmiany)
+    // Rozszerzony rdzeń słowa łapiący dłuższe formy (np. "banowanie" -> "ban", odmiany)
     function stemLike(word) {
       if (!word) return "";
       let w = word;
@@ -1014,6 +1013,29 @@
       return w;
     }
 
+    function isAjczokQuestion(questionIdx) {
+      return questionIdx === 1;
+    }
+
+    // Zwraca wszystkie warianty danej odpowiedzi: pełny tekst, wariant bez nawiasów oraz treści samych nawiasów
+    function getAnswerVariants(target) {
+      const variants = new Set();
+      const fullNorm = normalize(target);
+      if (fullNorm) variants.add(fullNorm);
+
+      const withoutParensNorm = normalize(target.replace(/\([^)]*\)/g, " "));
+      if (withoutParensNorm) variants.add(withoutParensNorm);
+
+      const parenRegex = /\(([^)]+)\)/g;
+      let match;
+      while ((match = parenRegex.exec(target)) !== null) {
+        const innerNorm = normalize(match[1]);
+        if (innerNorm) variants.add(innerNorm);
+      }
+
+      return Array.from(variants);
+    }
+
     // Rozbija konkretną odpowiedź na słowa-rdzenie (muszą wystąpić) i słowa-dopiski (np. miejscowości)
     function analyzeTargetAnswer(target, questionIdx) {
       const tNorm = normalize(target);
@@ -1033,17 +1055,19 @@
       return { tNorm, tokens, coreTokens, fillerTokens };
     }
 
-    function wordMatchesWithTypo(inputWord, targetWord) {
+    function wordMatchesWithTypo(inputWord, targetWord, strictTypoOnly = false) {
       if (!inputWord || !targetWord) return false;
       if (NO_TYPO_CORRECTION_ANSWERS.has(targetWord)) return false;
       if (inputWord === targetWord) return true;
 
-      const stemmedInput = stemLike(inputWord);
-      const stemmedTarget = stemLike(targetWord);
-      if (stemmedInput && (stemmedInput === targetWord || stemmedInput === stemmedTarget)) return true;
+      if (!strictTypoOnly) {
+        const stemmedInput = stemLike(inputWord);
+        const stemmedTarget = stemLike(targetWord);
+        if (stemmedInput && (stemmedInput === targetWord || stemmedInput === stemmedTarget)) return true;
 
-      if (targetWord.length >= 3 && inputWord.length > targetWord.length && inputWord.startsWith(targetWord)) {
-        return true;
+        if (targetWord.length >= 3 && inputWord.length > targetWord.length && inputWord.startsWith(targetWord)) {
+          return true;
+        }
       }
 
       if (targetWord.length <= 5) {
@@ -1055,22 +1079,23 @@
       return levenshtein(inputWord, targetWord) <= 2;
     }
 
-    // KROK 1: Szuka tylko dokładnego dopasowania lub dopasowania po właściwym rdzeniu/skrócie/synonimie (bez literówek)
+    // KROK 1: Szuka tylko dokładnego dopasowania (w tym wariantów z nawiasów) lub dopasowania po właściwym rdzeniu/skrócie/synonimie
     function findExactOrCoreMatch(rawInput, target, questionIdx) {
-      const expandedInput = applySynonyms(rawInput);
+      const ajczokOnly = isAjczokQuestion(questionIdx);
+      const expandedInput = ajczokOnly ? rawInput : applySynonyms(rawInput);
       const input = normalize(expandedInput);
       const { tNorm, coreTokens } = analyzeTargetAnswer(target, questionIdx);
+      const variants = getAnswerVariants(target);
 
-      if (input === tNorm) return true;
+      if (variants.includes(input)) return true;
+
+      if (ajczokOnly) {
+        return false;
+      }
 
       // Hasło z tej listy wymaga wpisania całej frazy, a nie samego jednego słowa
       if (EXACT_PHRASE_ONLY_ANSWERS.has(tNorm)) {
         return false;
-      }
-
-      const parenMatch = target.match(/\(([^)]+)\)/);
-      if (parenMatch && input === normalize(parenMatch[1])) {
-        return true;
       }
 
       const inputTokens = input.split(" ").filter(Boolean);
@@ -1103,11 +1128,44 @@
 
     // KROK 2: Dopiero gdy nie ma dokładnego dopasowania nigdzie w progu — sprawdzamy autokorektę / literówki / dłuższe formy
     function findFuzzyMatch(rawInput, target, questionIdx) {
-      const expandedInput = applySynonyms(rawInput);
+      const ajczokOnly = isAjczokQuestion(questionIdx);
+      const expandedInput = ajczokOnly ? rawInput : applySynonyms(rawInput);
       const input = normalize(expandedInput);
       const { tNorm, tokens, coreTokens } = analyzeTargetAnswer(target, questionIdx);
+      const variants = getAnswerVariants(target);
 
       if (NO_TYPO_CORRECTION_ANSWERS.has(tNorm)) {
+        return false;
+      }
+
+      if (ajczokOnly) {
+        for (const v of variants) {
+          if (NO_TYPO_CORRECTION_ANSWERS.has(v)) continue;
+          if (v.length >= 4 && Math.abs(input.length - v.length) <= 1 && levenshtein(input, v) === 1) {
+            return true;
+          }
+          if (v.length >= 9 && Math.abs(input.length - v.length) <= 2 && levenshtein(input, v) <= 2) {
+            return true;
+          }
+
+          const inputTokens = input.split(" ").filter(Boolean);
+          const variantTokens = v.split(" ").filter(Boolean);
+          if (inputTokens.length === variantTokens.length && inputTokens.length > 0) {
+            let diffs = 0;
+            let ok = true;
+            for (let i = 0; i < variantTokens.length; i++) {
+              const tw = variantTokens[i];
+              const iw = inputTokens[i];
+              if (tw === iw) continue;
+              if (NO_TYPO_CORRECTION_ANSWERS.has(tw) || !wordMatchesWithTypo(iw, tw, true)) {
+                ok = false;
+                break;
+              }
+              diffs++;
+            }
+            if (ok && diffs > 0 && diffs <= 2) return true;
+          }
+        }
         return false;
       }
 
@@ -1120,11 +1178,14 @@
         return false;
       }
 
-      if (tNorm.length >= 4 && Math.abs(input.length - tNorm.length) <= 1 && levenshtein(input, tNorm) === 1) {
-        return true;
-      }
-      if (tNorm.length >= 9 && Math.abs(input.length - tNorm.length) <= 3 && levenshtein(input, tNorm) <= 2) {
-        return true;
+      for (const v of variants) {
+        if (NO_TYPO_CORRECTION_ANSWERS.has(v)) continue;
+        if (v.length >= 4 && Math.abs(input.length - v.length) <= 1 && levenshtein(input, v) === 1) {
+          return true;
+        }
+        if (v.length >= 9 && Math.abs(input.length - v.length) <= 3 && levenshtein(input, v) <= 2) {
+          return true;
+        }
       }
 
       const inputTokens = input.split(" ").filter(Boolean);
@@ -1133,16 +1194,16 @@
 
       if (coreTokens.length > 0) {
         const hasAnyCoreTypo = coreTokens.some(ct =>
-          queryTokens.some(qt => wordMatchesWithTypo(qt, ct))
+          queryTokens.some(qt => wordMatchesWithTypo(qt, ct, false))
         );
         if (!hasAnyCoreTypo) return false;
 
         if (coreTokens.length === 1) {
-          return queryTokens.some(qt => wordMatchesWithTypo(qt, coreTokens[0]));
+          return queryTokens.some(qt => wordMatchesWithTypo(qt, coreTokens[0], false));
         }
 
         const matchedCoreCount = coreTokens.filter(ct =>
-          queryTokens.some(qt => wordMatchesWithTypo(qt, ct))
+          queryTokens.some(qt => wordMatchesWithTypo(qt, ct, false))
         ).length;
 
         if (queryTokens.length >= 2 && matchedCoreCount >= 2) return true;
