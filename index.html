@@ -819,15 +819,13 @@
       5: { name: "ONE IN SKIBIDILION", points: 100, divePx: 1700, cssClass: "rarity-c5", color: "#fbbf24" }
     };
 
-    // Wspólne słowa, dopiski lokalne, skróty i ogólne określenia, które nie powinny blokować krótszych / ważniejszych słów
-    const STOP_WORDS = new Set([
+    // Słowa-dopiski / lokalizacje / ogólniki, które same w sobie nie powinny zaliczać odpowiedzi
+    const FILLER_WORDS = new Set([
       "w", "z", "i", "u", "o", "na", "do", "od", "po", "pw", "sw", "bm", "the", "in", "of", "by",
-      "ajczok", "ajczoka", "ajczokiem", "ajczoki", "skibidi", "skibidilion",
       "sulbiny", "sulbinach", "sulbin", "lucina", "lucinie", "lucin",
-      "oblin", "gradki", "garwolin", "soltys",
+      "oblin", "gradki", "garwolin",
       "lord", "mega", "ultra", "big", "boss", "pan", "film", "pro", "max", "final",
-      "krol", "wladca", "cesarz", "niszczyciel", "czlowiek", "ten", "ktorego", "stara", "jezdzi", "audi",
-      "kulkotron", "pulpetron"
+      "krol", "wladca", "cesarz", "niszczyciel", "czlowiek", "ten", "ktorego", "stara", "jezdzi", "audi"
     ]);
 
     const questions = [
@@ -928,45 +926,73 @@
       return dp[m][n];
     }
 
-    function getMeaningfulTokens(text) {
-      return normalize(text)
-        .split(" ")
-        .filter(w => w.length >= 2 && !STOP_WORDS.has(w));
-    }
-
-    function tokenMatchesTypo(a, b) {
-      if (!a || !b) return false;
-      if (a === b) return true;
-      if (a.length >= 3 && b.length >= 3 && Math.abs(a.length - b.length) <= 1 && levenshtein(a, b) === 1) {
-        return true;
-      }
-      if (a.length >= 5 && b.length >= 5 && Math.abs(a.length - b.length) <= 2 && levenshtein(a, b) <= 2) {
-        return true;
-      }
-      if (a.length >= 4 && b.length >= 5 && (b.startsWith(a) || a.startsWith(b))) {
-        return Math.abs(a.length - b.length) <= 3;
-      }
-      return false;
-    }
-
-    function isGoodMatch(rawInput, target) {
-      const input = normalize(rawInput);
+    // Rozbija konkretną odpowiedź na słowa-rdzenie (muszą wystąpić) i słowa-dopiski (np. miejscowości)
+    function analyzeTargetAnswer(target, questionIdx) {
       const tNorm = normalize(target);
+      const tokens = tNorm.split(" ").filter(Boolean);
+
+      // W pytaniu 2 "ajczok" jest wspólnym tematem pytania, ale w np. "Ajczok stary" / "Ajczok face" / "Ajczok i mefedron"
+      // samo wpisanie "ajczok" nie powinno zaliczać każdego hasła z "ajczok" w nazwie
+      const questionSpecificFillers = new Set(FILLER_WORDS);
+      if (questionIdx === 1) {
+        questionSpecificFillers.add("ajczok");
+        questionSpecificFillers.add("ajczoka");
+        questionSpecificFillers.add("ajczokiem");
+        questionSpecificFillers.add("ajczoki");
+      }
+
+      const coreTokens = tokens.filter(w => w.length >= 2 && !questionSpecificFillers.has(w));
+      const fillerTokens = tokens.filter(w => questionSpecificFillers.has(w));
+
+      return { tNorm, tokens, coreTokens, fillerTokens };
+    }
+
+    function wordMatchesWithTypo(inputWord, targetWord) {
+      if (!inputWord || !targetWord) return false;
+      if (inputWord === targetWord) return true;
+
+      // Krótkie słowa/nicki (np. "napi", "wafel", "tank", "kula", "knur", "słoń")
+      if (targetWord.length <= 5) {
+        return targetWord.length >= 3 && Math.abs(inputWord.length - targetWord.length) <= 1 && levenshtein(inputWord, targetWord) === 1;
+      }
+
+      // Średnie słowa (np. "parkur", "soltys", "baleron", "paczkomat", "unturned", "xoxeezz")
+      if (targetWord.length <= 8) {
+        return levenshtein(inputWord, targetWord) <= 1;
+      }
+
+      // Dłuższe słowa (np. "chryzantemy", "wulkanizacja", "fizjoterapeutyczne", "niszczyciel")
+      return levenshtein(inputWord, targetWord) <= 2;
+    }
+
+    function isGoodMatch(rawInput, target, questionIdx = 0) {
+      const input = normalize(rawInput);
       if (!input || input.length < 2) return false;
 
+      const { tNorm, tokens, coreTokens } = analyzeTargetAnswer(target, questionIdx);
       const inputTokens = input.split(" ").filter(Boolean);
-      const targetTokens = tNorm.split(" ").filter(Boolean);
+      const effectiveInputTokens = inputTokens.filter(w => !FILLER_WORDS.has(w));
+      const queryTokens = effectiveInputTokens.length > 0 ? effectiveInputTokens : inputTokens;
 
-      // Dokładne lub lekko literówkowe dopasowanie całej odpowiedzi
+      // Jeśli gracz wpisał wyłącznie dopiski / nazwy miejscowości (np. "oblin-grądki" albo "sulbiny"),
+      // a odpowiedź ma swoje słowa-rdzeniowe, NIE zaliczamy samego dopisku
+      if (coreTokens.length > 0) {
+        const hasAnyCoreMatch = coreTokens.some(ct =>
+          queryTokens.some(qt => wordMatchesWithTypo(qt, ct))
+        );
+        if (!hasAnyCoreMatch) return false;
+      }
+
+      // Pełne dopasowanie lub drobna literówka w całej nazwie
       if (input === tNorm) return true;
-      if (tNorm.length >= 3 && Math.abs(input.length - tNorm.length) <= 1 && levenshtein(input, tNorm) === 1) {
+      if (tNorm.length >= 4 && Math.abs(input.length - tNorm.length) <= 1 && levenshtein(input, tNorm) === 1) {
         return true;
       }
-      if (tNorm.length >= 7 && Math.abs(input.length - tNorm.length) <= 2 && levenshtein(input, tNorm) <= 2) {
+      if (tNorm.length >= 9 && Math.abs(input.length - tNorm.length) <= 2 && levenshtein(input, tNorm) <= 2) {
         return true;
       }
 
-      // Dopasowanie do zawartości w nawiasie np. (cs2) lub (ajczok)
+      // Dopasowanie do skrótu/tagu w nawiasie np. (cs2) lub (dbd)
       const parenMatch = target.match(/\(([^)]+)\)/);
       if (parenMatch) {
         const pNorm = normalize(parenMatch[1]);
@@ -976,32 +1002,31 @@
         }
       }
 
-      // Znaczące słowa odpowiedzi (po odrzuceniu np. "Sulbiny", "Lucinie", "Garwolin", "Lord", "Pan")
-      const meaningfulInput = getMeaningfulTokens(rawInput);
-      const meaningfulTarget = getMeaningfulTokens(target);
-
-      const coreInput = meaningfulInput.length > 0 ? meaningfulInput : inputTokens;
-      const coreTarget = meaningfulTarget.length > 0 ? meaningfulTarget : targetTokens;
-
-      // Jeśli wpisano 1 znaczące słowo (np. "chryzantemy", "unturned", "wafel", "kulkotron", "jelenie")
-      if (coreInput.length === 1 && coreTarget.length >= 1) {
-        const single = coreInput[0];
-        const matchesAnyCore = coreTarget.some(tw => tokenMatchesTypo(single, tw));
-        if (matchesAnyCore) return true;
+      // Gdy odpowiedź składa się z jednego rdzenia (np. "chryzantemy", "unturned", "xoxeezz", "wafel")
+      if (coreTokens.length === 1) {
+        return queryTokens.some(qt => wordMatchesWithTypo(qt, coreTokens[0]));
       }
 
-      // Jeśli wpisano więcej słów, wymagamy dopasowania dla każdego znaczącego słowa gracza
-      if (coreInput.length >= 2 && coreTarget.length >= 1) {
-        const allInputMatched = coreInput.every(iw =>
-          coreTarget.some(tw => tokenMatchesTypo(iw, tw))
-        );
-        if (allInputMatched) return true;
+      // Gdy odpowiedź składa się z wielu słów-rdzeniowych (np. "barani zakatek", "meblo plyt", "jelenie zombie")
+      if (coreTokens.length >= 2) {
+        // Gracz podał co najmniej 2 słowa rdzenia
+        const matchedCoreCount = coreTokens.filter(ct =>
+          queryTokens.some(qt => wordMatchesWithTypo(qt, ct))
+        ).length;
+
+        if (queryTokens.length >= 2 && matchedCoreCount >= 2) {
+          return true;
+        }
+
+        // Gracz podał 1 wyraz, który jest wyraźnym, unikalnym słowem z rdzenia (np. "kulkotron", "paczkomat", "baryla", "smyrkanie")
+        if (queryTokens.length === 1 && queryTokens[0].length >= 5) {
+          return matchedCoreCount >= 1;
+        }
       }
 
-      // Dopasowanie do początku dłuższej nazwy (np. "barani zakatek" -> "Barani Zakątek w Lucinie")
-      const coreTargetStr = coreTarget.join(" ");
-      if (input.length >= 4 && coreTargetStr.startsWith(input)) {
-        return true;
+      // Gdy nie ma osobnych słów-rdzeniowych (np. bardzo krótkie kody/frazeologie)
+      if (coreTokens.length === 0 && tokens.length > 0) {
+        return tokens.some(tt => queryTokens.some(qt => wordMatchesWithTypo(qt, tt)));
       }
 
       return false;
@@ -1334,7 +1359,7 @@
 
       for (let r = 5; r >= 1; r--) {
         const list = q.tiers[r] || [];
-        const found = list.find(item => isGoodMatch(raw, item));
+        const found = list.find(item => isGoodMatch(raw, item, currentIndex));
         if (found) {
           const meta = RARITY_META[r];
           matched = {
