@@ -838,6 +838,50 @@
       "soltys oblin gradki"
     ]);
 
+    // Słownik synonimów i równoważnych określeń (klucz = wpisany synonim, wartość = znormalizowane lub docelowe hasło)
+    const SYNONYMS_MAP = {
+      "zbanowanie parkura": "ban parkura",
+      "banowanie parkura": "ban parkura",
+      "ban na parkura": "ban parkura",
+      "zbanowanie": "ban",
+      "banowanie": "ban",
+      "zbanowany": "ban",
+      "kosciol w lucinie": "kosciol pw sw wojciecha bm w lucinie",
+      "kosciol lucina": "kosciol pw sw wojciecha bm w lucinie",
+      "paczkomat": "paczkomat inpost",
+      "dom starcow": "dom spokojnej starosci",
+      "dom seniora": "dom spokojnej starosci",
+      "grill u balasa": "gril u balasa",
+      "sylwester ababa": "sylwester u ababa",
+      "dzialka peliego": "dzialka u peliego",
+      "cs2": "counter strike 2 cs2",
+      "cs 2": "counter strike 2 cs2",
+      "counter strike": "counter strike 2 cs2",
+      "dbd": "dead by daylight dbd",
+      "dead by daylight": "dead by daylight dbd",
+      "isaac": "the binding of isaac rebirth",
+      "binding of isaac": "the binding of isaac rebirth",
+      "bloons": "bloons 6 td",
+      "bloons td 6": "bloons 6 td",
+      "tf2": "team fortress 2",
+      "team fortress": "team fortress 2",
+      "gta": "grand theft auto v gta v",
+      "gta 5": "grand theft auto v gta v",
+      "gta v": "grand theft auto v gta v",
+      "grand theft auto": "grand theft auto v gta v",
+      "grubas": "grubas",
+      "otylosc": "grubas",
+      "zapasiony": "grubas",
+      "utuczony": "tucznik",
+      "swiniak": "swinia",
+      "knurzyna": "knurzysko",
+      "lodowka": "chodzaca lodowka",
+      "spiżarnia": "mobilna spizarnia",
+      "spizarnia": "mobilna spizarnia",
+      "kebab": "kebabowy tytan",
+      "paczek": "paczkoma 3000"
+    };
+
     const questions = [
       {
         text: "1. Wymień miejsce publiczne oznaczone na google maps z Oblin-Grądki Lucina lub Sulbin",
@@ -922,6 +966,16 @@
         .trim();
     }
 
+    function applySynonyms(rawInput) {
+      const norm = normalize(rawInput);
+      if (SYNONYMS_MAP[norm]) {
+        return SYNONYMS_MAP[norm];
+      }
+      const tokens = norm.split(" ").filter(Boolean);
+      const mappedTokens = tokens.map(t => SYNONYMS_MAP[t] || t);
+      return mappedTokens.join(" ").trim();
+    }
+
     function levenshtein(a, b) {
       const m = a.length, n = b.length;
       const dp = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
@@ -934,6 +988,33 @@
         }
       }
       return dp[m][n];
+    }
+
+    // Rozszerzony rdzeń słowa łapiący dłuższe formy (np. "banowanie" -> "ban", "ukrzyzowanie" -> "ukrzyzowanie", odmiany)
+    function stemLike(word) {
+      if (!word) return "";
+      let w = word;
+
+      if (w.length >= 6 && w.startsWith("z") && w.endsWith("anie")) w = w.slice(1, -4);
+      else if (w.length >= 6 && w.startsWith("z") && w.endsWith("enie")) w = w.slice(1, -4);
+      else if (w.length >= 7 && w.startsWith("z") && w.endsWith("owanie")) w = w.slice(1, -6);
+
+      if (w.length >= 6 && w.endsWith("owanie")) return w.slice(0, -6);
+      if (w.length >= 5 && w.endsWith("anie")) return w.slice(0, -4);
+      if (w.length >= 5 && w.endsWith("enie")) return w.slice(0, -4);
+      if (w.length >= 5 && w.endsWith("ami")) return w.slice(0, -3);
+      if (w.length >= 5 && w.endsWith("ach")) return w.slice(0, -3);
+      if (w.length >= 5 && w.endsWith("owi")) return w.slice(0, -3);
+      if (w.length >= 5 && w.endsWith("ego")) return w.slice(0, -3);
+      if (w.length >= 5 && w.endsWith("ymi")) return w.slice(0, -3);
+      if (w.length >= 4 && w.endsWith("ym")) return w.slice(0, -2);
+      if (w.length >= 4 && w.endsWith("em")) return w.slice(0, -2);
+      if (w.length >= 4 && w.endsWith("ow")) return w.slice(0, -2);
+      if (w.length >= 4 && w.endsWith("ek")) return w.slice(0, -2);
+      if (w.length >= 4 && w.endsWith("ka")) return w.slice(0, -2);
+      if (w.length >= 4 && w.endsWith("ko")) return w.slice(0, -2);
+
+      return w;
     }
 
     // Rozbija konkretną odpowiedź na słowa-rdzenie (muszą wystąpić) i słowa-dopiski (np. miejscowości)
@@ -960,6 +1041,14 @@
       if (NO_TYPO_CORRECTION_ANSWERS.has(targetWord)) return false;
       if (inputWord === targetWord) return true;
 
+      const stemmedInput = stemLike(inputWord);
+      const stemmedTarget = stemLike(targetWord);
+      if (stemmedInput && (stemmedInput === targetWord || stemmedInput === stemmedTarget)) return true;
+
+      if (targetWord.length >= 3 && inputWord.length > targetWord.length && inputWord.startsWith(targetWord)) {
+        return true;
+      }
+
       if (targetWord.length <= 5) {
         return targetWord.length >= 3 && Math.abs(inputWord.length - targetWord.length) <= 1 && levenshtein(inputWord, targetWord) === 1;
       }
@@ -969,9 +1058,10 @@
       return levenshtein(inputWord, targetWord) <= 2;
     }
 
-    // KROK 1: Szuka tylko dokładnego dopasowania lub dopasowania po właściwym rdzeniu/skrócie (bez literówek)
+    // KROK 1: Szuka tylko dokładnego dopasowania lub dopasowania po właściwym rdzeniu/skrócie/synonimie (bez literówek)
     function findExactOrCoreMatch(rawInput, target, questionIdx) {
-      const input = normalize(rawInput);
+      const expandedInput = applySynonyms(rawInput);
+      const input = normalize(expandedInput);
       const { tNorm, coreTokens } = analyzeTargetAnswer(target, questionIdx);
 
       if (input === tNorm) return true;
@@ -989,16 +1079,24 @@
       const inputTokens = input.split(" ").filter(Boolean);
       const effectiveInputTokens = inputTokens.filter(w => !FILLER_WORDS.has(w));
       const queryTokens = effectiveInputTokens.length > 0 ? effectiveInputTokens : inputTokens;
+      const expandedQueryTokens = new Set([
+        ...queryTokens,
+        ...queryTokens.map(stemLike).filter(Boolean)
+      ]);
 
       if (coreTokens.length > 0) {
-        const hasAnyCoreExact = coreTokens.some(ct => queryTokens.includes(ct));
+        const hasAnyCoreExact = coreTokens.some(ct =>
+          expandedQueryTokens.has(ct) || expandedQueryTokens.has(stemLike(ct))
+        );
         if (!hasAnyCoreExact) return false;
 
         if (coreTokens.length === 1) {
-          return queryTokens.includes(coreTokens[0]);
+          return expandedQueryTokens.has(coreTokens[0]) || expandedQueryTokens.has(stemLike(coreTokens[0]));
         }
 
-        const matchedCoreCount = coreTokens.filter(ct => queryTokens.includes(ct)).length;
+        const matchedCoreCount = coreTokens.filter(ct =>
+          expandedQueryTokens.has(ct) || expandedQueryTokens.has(stemLike(ct))
+        ).length;
         if (queryTokens.length >= 2 && matchedCoreCount >= 2) return true;
         if (queryTokens.length === 1 && queryTokens[0].length >= 5 && matchedCoreCount >= 1) return true;
       }
@@ -1006,9 +1104,10 @@
       return false;
     }
 
-    // KROK 2: Dopiero gdy nie ma dokładnego dopasowania nigdzie w progu — sprawdzamy autokorektę / literówki
+    // KROK 2: Dopiero gdy nie ma dokładnego dopasowania nigdzie w progu — sprawdzamy autokorektę / literówki / dłuższe formy
     function findFuzzyMatch(rawInput, target, questionIdx) {
-      const input = normalize(rawInput);
+      const expandedInput = applySynonyms(rawInput);
+      const input = normalize(expandedInput);
       const { tNorm, tokens, coreTokens } = analyzeTargetAnswer(target, questionIdx);
 
       if (NO_TYPO_CORRECTION_ANSWERS.has(tNorm)) {
@@ -1027,7 +1126,7 @@
       if (tNorm.length >= 4 && Math.abs(input.length - tNorm.length) <= 1 && levenshtein(input, tNorm) === 1) {
         return true;
       }
-      if (tNorm.length >= 9 && Math.abs(input.length - tNorm.length) <= 2 && levenshtein(input, tNorm) <= 2) {
+      if (tNorm.length >= 9 && Math.abs(input.length - tNorm.length) <= 3 && levenshtein(input, tNorm) <= 2) {
         return true;
       }
 
@@ -1054,9 +1153,9 @@
       }
 
       if (coreTokens.length === 0 && tokens.length > 0) {
-        if (inputTokens.length > 2) return false;
+        if (inputTokens.length > 3) return false;
         return tokens.some(tt =>
-          queryTokens.some(qt => Math.abs(qt.length - tt.length) <= 1 && wordMatchesWithTypo(qt, tt))
+          queryTokens.some(qt => wordMatchesWithTypo(qt, tt))
         );
       }
 
@@ -1072,7 +1171,7 @@
         if (findExactOrCoreMatch(rawInput, item, questionIdx)) return item;
       }
 
-      // Potem autokorekta / literówki w danym progu rzadkości
+      // Potem autokorekta / literówki / synonimy / dłuższe formy w danym progu rzadkości
       for (const item of list) {
         if (findFuzzyMatch(rawInput, item, questionIdx)) return item;
       }
