@@ -931,8 +931,6 @@
       const tNorm = normalize(target);
       const tokens = tNorm.split(" ").filter(Boolean);
 
-      // W pytaniu 2 "ajczok" jest wspólnym tematem pytania, ale w np. "Ajczok stary" / "Ajczok face" / "Ajczok i mefedron"
-      // samo wpisanie "ajczok" nie powinno zaliczać każdego hasła z "ajczok" w nazwie
       const questionSpecificFillers = new Set(FILLER_WORDS);
       if (questionIdx === 1) {
         questionSpecificFillers.add("ajczok");
@@ -965,13 +963,42 @@
       return levenshtein(inputWord, targetWord) <= 2;
     }
 
+    // Najpierw szuka dokładnego lub bardzo bliskiego dopasowania całej frazy, żeby np. "ajczok i ajczok"
+    // nie zostało przechwycone wcześniej przez krótsze hasło typu "AJCZK"
+    function findBestMatchInTier(rawInput, list, questionIdx) {
+      const input = normalize(rawInput);
+      if (!input || input.length < 2) return null;
+
+      // 1. Dokładne dopasowanie znormalizowanej frazy
+      for (const item of list) {
+        if (input === normalize(item)) return item;
+      }
+
+      // 2. Drobna literówka na całej frazie
+      for (const item of list) {
+        const tNorm = normalize(item);
+        if (tNorm.length >= 4 && Math.abs(input.length - tNorm.length) <= 1 && levenshtein(input, tNorm) === 1) {
+          return item;
+        }
+        if (tNorm.length >= 9 && Math.abs(input.length - tNorm.length) <= 2 && levenshtein(input, tNorm) <= 2) {
+          return item;
+        }
+      }
+
+      // 3. Pełna logika rdzeni i skrótów
+      for (const item of list) {
+        if (isGoodMatch(rawInput, item, questionIdx)) return item;
+      }
+
+      return null;
+    }
+
     function isGoodMatch(rawInput, target, questionIdx = 0) {
       const input = normalize(rawInput);
       if (!input || input.length < 2) return false;
 
       const { tNorm, tokens, coreTokens } = analyzeTargetAnswer(target, questionIdx);
 
-      // Pełne dopasowanie lub drobna literówka w całej nazwie (działa też dla "ajczok i ajczok")
       if (input === tNorm) return true;
       if (tNorm.length >= 4 && Math.abs(input.length - tNorm.length) <= 1 && levenshtein(input, tNorm) === 1) {
         return true;
@@ -984,8 +1011,6 @@
       const effectiveInputTokens = inputTokens.filter(w => !FILLER_WORDS.has(w));
       const queryTokens = effectiveInputTokens.length > 0 ? effectiveInputTokens : inputTokens;
 
-      // Jeśli gracz wpisał wyłącznie dopiski / nazwy miejscowości (np. "oblin-grądki" albo "sulbiny"),
-      // a odpowiedź ma swoje słowa-rdzeniowe, NIE zaliczamy samego dopisku
       if (coreTokens.length > 0) {
         const hasAnyCoreMatch = coreTokens.some(ct =>
           queryTokens.some(qt => wordMatchesWithTypo(qt, ct))
@@ -993,7 +1018,6 @@
         if (!hasAnyCoreMatch) return false;
       }
 
-      // Dopasowanie do skrótu/tagu w nawiasie np. (cs2) lub (dbd)
       const parenMatch = target.match(/\(([^)]+)\)/);
       if (parenMatch) {
         const pNorm = normalize(parenMatch[1]);
@@ -1003,12 +1027,10 @@
         }
       }
 
-      // Gdy odpowiedź składa się z jednego rdzenia (np. "chryzantemy", "unturned", "xoxeezz", "wafel")
       if (coreTokens.length === 1) {
         return queryTokens.some(qt => wordMatchesWithTypo(qt, coreTokens[0]));
       }
 
-      // Gdy odpowiedź składa się z wielu słów-rdzeniowych (np. "barani zakatek", "meblo plyt", "jelenie zombie")
       if (coreTokens.length >= 2) {
         const matchedCoreCount = coreTokens.filter(ct =>
           queryTokens.some(qt => wordMatchesWithTypo(qt, ct))
@@ -1023,8 +1045,13 @@
         }
       }
 
+      // Gdy odpowiedź nie ma osobnych słów-rdzeni (np. krótkie hasło typu "AJCZK"),
+      // dopasowujemy tylko gdy wejście jest krótkie i bliskie długością całości
       if (coreTokens.length === 0 && tokens.length > 0) {
-        return tokens.some(tt => queryTokens.some(qt => wordMatchesWithTypo(qt, tt)));
+        if (inputTokens.length > 2) return false;
+        return tokens.some(tt =>
+          queryTokens.some(qt => Math.abs(qt.length - tt.length) <= 1 && wordMatchesWithTypo(qt, tt))
+        );
       }
 
       return false;
@@ -1335,253 +1362,3 @@
       questionCounter.textContent = `Pytanie ${currentIndex + 1} / ${questions.length}`;
       answerInput.value = "";
       feedbackText.textContent = "";
-
-      syncDiverAndPanel(shouldScroll);
-      answerInput.focus();
-      startTimer();
-    }
-
-    function checkAnswer() {
-      startBackgroundMusic();
-      if (questionResolved) return;
-      const raw = answerInput.value.trim();
-      if (!raw) {
-        playClip(wrongAudio);
-        feedbackText.style.color = "#fca5a5";
-        feedbackText.textContent = "Nic nie wpisano";
-        return;
-      }
-
-      const q = questions[currentIndex];
-      let matched = null;
-
-      for (let r = 5; r >= 1; r--) {
-        const list = q.tiers[r] || [];
-        const found = list.find(item => isGoodMatch(raw, item, currentIndex));
-        if (found) {
-          const meta = RARITY_META[r];
-          matched = {
-            word: found,
-            rarity: r,
-            points: meta.points,
-            divePx: meta.divePx,
-            meters: Math.round(meta.divePx * PX_TO_METERS),
-            name: meta.name,
-            cssClass: meta.cssClass
-          };
-          break;
-        }
-      }
-
-      if (matched) {
-        clearInterval(timerInterval);
-        questionResolved = true;
-        diveBtn.disabled = true;
-        answerInput.disabled = true;
-
-        totalScore += matched.points;
-        scoreDisplay.textContent = totalScore;
-
-        diverTopPx += matched.divePx;
-        const newDepth = Math.round(diverTopPx * PX_TO_METERS);
-
-        history[currentIndex] = {
-          user: raw,
-          matched: matched.word,
-          rarity: matched.rarity,
-          points: matched.points,
-          meters: matched.meters,
-          depthAtAnswer: newDepth
-        };
-
-        gameBox.classList.add("answered-highlight");
-        submittedBanner.style.display = "block";
-        submittedAnswerText.textContent = `Odpowiedź: ${raw}`;
-        submittedRarityLine.className = `submitted-meta-line ${matched.cssClass}`;
-        submittedRarityLine.textContent = `${matched.name} (dopasowano: "${matched.word}") • +${matched.points} pkt • +${matched.meters} m`;
-
-        feedbackText.className = `feedback ${matched.cssClass}`;
-        feedbackText.textContent = `Rzadkość: ${matched.name} (+${matched.points} pkt, +${matched.meters} m)`;
-
-        syncDiverAndPanel(true);
-        revealNextButton();
-        playClip(correctAudio);
-        triggerRarityEffect(matched.rarity);
-      } else {
-        playClip(wrongAudio);
-        feedbackText.className = "feedback";
-        feedbackText.style.color = "#fca5a5";
-        feedbackText.textContent = "Nie ma takiej odpowiedzi. Spróbuj jeszcze raz!";
-      }
-    }
-
-    function nextQuestion() {
-      if (!questionResolved) return;
-      if (currentIndex + 1 < questions.length) {
-        currentIndex++;
-        loadQuestion(true);
-      } else {
-        showEndScreen();
-      }
-    }
-
-    function renderAnswersChart() {
-      const canvas = document.getElementById("answersChart");
-      if (!canvas) return;
-      const ctx = canvas.getContext("2d");
-      const w = canvas.width;
-      const h = canvas.height;
-
-      ctx.clearRect(0, 0, w, h);
-
-      ctx.fillStyle = "#060d1c";
-      ctx.fillRect(0, 0, w, h);
-
-      const padLeft = 58;
-      const padRight = 24;
-      const padTop = 36;
-      const padBottom = 74;
-      const plotW = w - padLeft - padRight;
-      const plotH = h - padTop - padBottom;
-      const maxPts = 100;
-
-      ctx.font = "600 12px Inter, sans-serif";
-      ctx.textAlign = "right";
-      ctx.textBaseline = "middle";
-
-      [0, 25, 50, 75, 100].forEach(tick => {
-        const y = padTop + plotH - (tick / maxPts) * plotH;
-        ctx.strokeStyle = tick === 0 ? "rgba(148,163,184,0.45)" : "rgba(148,163,184,0.14)";
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(padLeft, y);
-        ctx.lineTo(w - padRight, y);
-        ctx.stroke();
-
-        ctx.fillStyle = "#94a3b8";
-        ctx.fillText(`${tick}`, padLeft - 10, y);
-      });
-
-      const count = questions.length;
-      const slotW = plotW / count;
-      const barW = Math.min(68, slotW * 0.56);
-
-      const chipsContainer = document.getElementById("chartAnswersChips");
-      chipsContainer.innerHTML = "";
-
-      questions.forEach((q, idx) => {
-        const entry = history[idx] || { user: "Nic nie wpisano", matched: null, rarity: 0, points: 0 };
-        const pts = entry.points || 0;
-        const rMeta = entry.rarity ? RARITY_META[entry.rarity] : null;
-        const barColor = rMeta ? rMeta.color : "#ef4444";
-
-        const xCenter = padLeft + idx * slotW + slotW / 2;
-        const barH = Math.max(4, (pts / maxPts) * plotH);
-        const yBar = padTop + plotH - barH;
-
-        ctx.fillStyle = barColor;
-        ctx.beginPath();
-        ctx.roundRect ? ctx.roundRect(xCenter - barW / 2, yBar, barW, barH, [8, 8, 2, 2]) : ctx.rect(xCenter - barW / 2, yBar, barW, barH);
-        ctx.fill();
-
-        ctx.fillStyle = "#f8fafc";
-        ctx.font = "800 13px Inter, sans-serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "bottom";
-        ctx.fillText(`${pts} pkt`, xCenter, yBar - 6);
-
-        ctx.fillStyle = "#cbd5e1";
-        ctx.font = "700 12px Inter, sans-serif";
-        ctx.textBaseline = "top";
-        ctx.fillText(`P${idx + 1}`, xCenter, padTop + plotH + 10);
-
-        const shortAns = entry.user.length > 14 ? entry.user.slice(0, 13) + "…" : entry.user;
-        ctx.fillStyle = barColor;
-        ctx.font = "600 11px Inter, sans-serif";
-        ctx.fillText(shortAns, xCenter, padTop + plotH + 28);
-
-        const chip = document.createElement("div");
-        chip.className = "chart-answer-chip";
-        chip.style.borderLeft = `4px solid ${barColor}`;
-        chip.innerHTML = `
-          <div><strong>Pytanie ${idx + 1}:</strong> ${escapeHtml(entry.user)}</div>
-          <div style="color:${barColor}; font-weight:700; margin-top:2px;">
-            ${rMeta ? `${escapeHtml(rMeta.name)} (+${pts} pkt)` : "Brak trafienia (0 pkt)"}
-          </div>
-        `;
-        chipsContainer.appendChild(chip);
-      });
-    }
-
-    function showEndScreen() {
-      clearInterval(timerInterval);
-      gameBox.style.display = "none";
-      ocean.style.display = "none";
-      const endScreen = document.getElementById("endScreen");
-      endScreen.style.display = "block";
-
-      const hits = history.filter(h => h && h.matched).length;
-      document.getElementById("finalScore").textContent = totalScore;
-      document.getElementById("finalDepth").textContent = getCurrentDepthMeters();
-      document.getElementById("finalHits").textContent = hits;
-      document.getElementById("finalTotal").textContent = questions.length;
-
-      renderAnswersChart();
-
-      const container = document.getElementById("summaryContainer");
-      container.innerHTML = "";
-
-      questions.forEach((q, idx) => {
-        const h = history[idx] || { user: "Nic nie wpisano", matched: null, rarity: 0, points: 0, meters: 0 };
-        const div = document.createElement("div");
-        div.className = "summary-question";
-
-        let pickHtml = "";
-        if (h.matched) {
-          const rMeta = RARITY_META[h.rarity];
-          pickHtml = `<div class="user-pick hit">
-               <span>Wpisano: <strong>${escapeHtml(h.user)}</strong> → <span class="rarity-badge ${rMeta.cssClass}">${escapeHtml(rMeta.name)}</span> <small style="color:#cbd5e1">(${escapeHtml(h.matched)})</small></span>
-               <span>+${h.points} pkt • +${h.meters} m</span>
-             </div>`;
-        } else {
-          pickHtml = `<div class="user-pick miss">
-               <span>Wpisano: <strong>${escapeHtml(h.user)}</strong> (brak trafienia)</span>
-               <span>0 pkt</span>
-             </div>`;
-        }
-
-        let accordionsHtml = `<div class="tiers-accordion">`;
-        for (let r = 1; r <= 5; r++) {
-          const itemsList = q.tiers[r] || [];
-          const countLabel = `${itemsList.length} ${itemsList.length === 1 ? "odpowiedź" : "odpowiedzi"}`;
-          const formattedItems = itemsList.map(item => escapeHtml(item)).join(" • ");
-
-          accordionsHtml += `
-            <details class="tier-item tier-${r}">
-              <summary class="tier-summary">
-                <span>${escapeHtml(RARITY_META[r].name)} <span class="tier-badge">(${RARITY_META[r].points} pkt)</span></span>
-                <span class="tier-badge">${countLabel}</span>
-              </summary>
-              <div class="tier-body">${formattedItems}</div>
-            </details>
-          `;
-        }
-        accordionsHtml += `</div>`;
-
-        div.innerHTML = `
-          <div class="summary-q-title">${escapeHtml(q.text)}</div>
-          ${pickHtml}
-          ${accordionsHtml}
-        `;
-        container.appendChild(div);
-      });
-
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-
-    answerInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") checkAnswer();
-    });
-  </script>
-</body>
-</html>
