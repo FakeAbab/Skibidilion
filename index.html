@@ -5,9 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Skibidi-lion</title>
   <style>
-    * {
-      box-sizing: border-box;
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
@@ -18,10 +16,27 @@
       overflow-x: hidden;
     }
 
+    body.shake-light { animation: shake 0.35s ease; }
+    body.shake-heavy { animation: shakeHeavy 0.65s ease; }
+
+    @keyframes shake {
+      0%, 100% { transform: translate(0, 0); }
+      25% { transform: translate(-5px, 3px); }
+      50% { transform: translate(5px, -3px); }
+      75% { transform: translate(-3px, 2px); }
+    }
+    @keyframes shakeHeavy {
+      0%, 100% { transform: translate(0, 0) rotate(0); }
+      20% { transform: translate(-10px, 6px) rotate(-1deg); }
+      40% { transform: translate(10px, -6px) rotate(1deg); }
+      60% { transform: translate(-8px, 4px) rotate(-0.8deg); }
+      80% { transform: translate(8px, -4px) rotate(0.8deg); }
+    }
+
     /* Góra - niebo i panel gry */
     .header-sky {
       background: linear-gradient(to bottom, #7ec8ff, #c9ecff);
-      padding: 20px 15px 30px;
+      padding: 20px 15px 25px;
       text-align: center;
       border-bottom: 5px solid #003366;
       position: relative;
@@ -43,19 +58,20 @@
     }
 
     .game-box {
-      max-width: 650px;
+      max-width: 720px;
       margin: 0 auto;
       background: #fff9c4;
       border: 4px solid #000;
       padding: 15px;
       box-shadow: 6px 6px 0 #000;
-      transform: rotate(0.5deg);
+      transform: rotate(0.4deg);
     }
 
     .question-text {
-      font-size: 1.4rem;
+      font-size: 1.3rem;
       font-weight: bold;
       margin-bottom: 12px;
+      line-height: 1.3;
     }
 
     .controls {
@@ -67,17 +83,17 @@
 
     input[type="text"] {
       padding: 10px 12px;
-      font-size: 1.1rem;
+      font-size: 1.05rem;
       font-family: inherit;
       border: 3px solid #000;
       width: 65%;
-      min-width: 200px;
+      min-width: 220px;
       outline: none;
     }
 
     button {
-      padding: 10px 18px;
-      font-size: 1.1rem;
+      padding: 10px 16px;
+      font-size: 1.05rem;
       font-family: inherit;
       font-weight: bold;
       background: #4caf50;
@@ -92,16 +108,18 @@
       box-shadow: 1px 1px 0 #000;
     }
 
-    .btn-next {
-      background: #ff9800;
-      margin-top: 10px;
+    .btn-next { background: #ff9800; }
+    .btn-sound {
+      background: #2196f3;
+      font-size: 0.85rem;
+      padding: 4px 10px;
     }
 
     .feedback {
       margin-top: 12px;
-      font-size: 1.1rem;
+      font-size: 1.08rem;
       font-weight: bold;
-      min-height: 28px;
+      min-height: 30px;
     }
 
     .score-bar {
@@ -109,6 +127,9 @@
       font-size: 0.95rem;
       display: flex;
       justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
       border-top: 2px dashed #000;
       padding-top: 8px;
     }
@@ -117,7 +138,7 @@
     .ocean-wrapper {
       position: relative;
       width: 100%;
-      height: 1250px; /* Wysokość całej głębiny */
+      height: 1250px;
       background: linear-gradient(
         to bottom,
         #1e90ff 0%,
@@ -129,14 +150,13 @@
       overflow: hidden;
     }
 
-    /* Strefy głębokości (5 kategorii) */
     .zone {
       position: absolute;
       left: 0;
       width: 100%;
       height: 20%;
       border-bottom: 3px dashed rgba(255, 255, 255, 0.35);
-      padding: 10px 20px;
+      padding: 12px 20px;
       color: #fff;
       display: flex;
       justify-content: space-between;
@@ -144,46 +164,110 @@
     }
 
     .zone-label {
-      background: rgba(0, 0, 0, 0.55);
+      background: rgba(0, 0, 0, 0.6);
       border: 2px solid #fff;
       padding: 6px 12px;
       font-size: 1.1rem;
       font-weight: bold;
-      max-width: 260px;
+      max-width: 300px;
     }
-
-    .zone-points {
-      font-size: 0.95rem;
+    .zone-label.rarity-5 {
+      border-color: gold;
       color: #ffeb3b;
+      box-shadow: 0 0 12px rgba(255, 215, 0, 0.6);
     }
 
-    /* Nurek / gracz */
+    .zone-points { font-size: 0.9rem; color: #ffeb3b; }
+
     #diver {
       position: absolute;
       left: 50%;
       top: 20px;
       transform: translateX(-50%);
-      width: 70px;
-      height: 70px;
+      width: 75px;
+      height: 75px;
       z-index: 20;
-      transition: top 1.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transition: top 1.1s cubic-bezier(0.34, 1.56, 0.64, 1);
       pointer-events: none;
     }
 
-    /* Dorysowane elementy z Painta (SVG) */
-    .paint-art {
-      position: absolute;
+    .paint-art { position: absolute; pointer-events: none; opacity: 0.9; }
+
+    /* Konfetti / efekty */
+    .particle {
+      position: fixed;
+      width: 12px;
+      height: 12px;
+      z-index: 9999;
       pointer-events: none;
-      opacity: 0.9;
+      border: 1px solid #000;
+      animation: fall 1.8s linear forwards;
+    }
+    @keyframes fall {
+      0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
     }
 
-    .bubbles {
-      position: absolute;
-      bottom: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
+    /* Ekran końcowy */
+    #endScreen {
+      display: none;
+      max-width: 900px;
+      margin: 25px auto;
+      background: #fff9c4;
+      border: 5px solid #000;
+      padding: 20px;
+      box-shadow: 8px 8px 0 #000;
     }
+
+    #endScreen h2 {
+      text-align: center;
+      font-size: 2rem;
+      margin-top: 0;
+    }
+
+    .final-score-box {
+      text-align: center;
+      font-size: 1.4rem;
+      background: #fff;
+      border: 3px solid #000;
+      padding: 12px;
+      margin-bottom: 20px;
+    }
+
+    .summary-question {
+      background: #fff;
+      border: 3px solid #000;
+      padding: 12px;
+      margin-bottom: 15px;
+    }
+
+    .summary-q-title {
+      font-weight: bold;
+      font-size: 1.1rem;
+      margin-bottom: 6px;
+    }
+
+    .user-pick {
+      display: inline-block;
+      padding: 3px 8px;
+      background: #e3f2fd;
+      border: 2px solid #000;
+      margin-bottom: 8px;
+      font-size: 0.95rem;
+    }
+
+    .rarity-block {
+      margin: 6px 0;
+      padding: 6px 8px;
+      border-left: 5px solid #999;
+      background: #f9f9f9;
+      font-size: 0.92rem;
+    }
+    .r1 { border-color: #9e9e9e; }
+    .r2 { border-color: #4caf50; }
+    .r3 { border-color: #2196f3; }
+    .r4 { border-color: #9c27b0; }
+    .r5 { border-color: #ff9800; background: #fff8e1; font-weight: bold; }
   </style>
 </head>
 <body>
@@ -192,92 +276,79 @@
     <img src="slimakajki/SKIBIDILIONLOGO.gif" alt="SKIBIDILION" class="logo-img" />
     <div class="subtitle">Jak dobrze znasz Skibidi? Jesteś Larper czy prawdziwy Ajczok type knowledgde?</div>
 
-    <div class="game-box">
+    <div class="game-box" id="gameBox">
       <div class="question-text" id="questionText">Ładowanie pytania...</div>
       <div class="controls">
         <input type="text" id="answerInput" placeholder="Wpisz odpowiedź..." autocomplete="off" />
-        <button onclick="checkAnswer()">NURKUJ!</button>
+        <button id="diveBtn" onclick="checkAnswer()">NURKUJ!</button>
       </div>
       <div class="feedback" id="feedbackText"></div>
       <div class="score-bar">
         <span>Wynik: <strong id="scoreDisplay">0</strong> pkt</span>
-        <span>Pytanie: <strong id="questionCounter">1/2</strong></span>
-        <button class="btn-next" style="margin-top:0; padding:4px 10px; font-size:0.9rem;" onclick="nextQuestion()">Następne</button>
+        <span>Pytanie: <strong id="questionCounter">1/7</strong></span>
+        <div>
+          <button class="btn-sound" id="soundBtn" onclick="toggleSound()">🔊 Dźwięk: ON</button>
+          <button class="btn-next" style="padding:4px 10px; font-size:0.9rem;" onclick="nextQuestion()">Pomiń / Dalej →</button>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- Cały ocean -->
+  <!-- Ekran końcowy -->
+  <div id="endScreen">
+    <h2>KONIEC NURKOWANIA!</h2>
+    <div class="final-score-box">
+      Twój łączny wynik: <strong id="finalScore">0</strong> pkt<br>
+      Trafione pytania: <strong id="finalHits">0</strong> / <strong id="finalTotal">7</strong>
+    </div>
+    <h3>Sprawdź wszystkie odpowiedzi według kategorii rzadkości:</h3>
+    <div id="summaryContainer"></div>
+  </div>
+
+  <!-- Ocean -->
   <div class="ocean-wrapper" id="ocean">
-
-    <!-- 5 KATEGORII RZADKOŚCI (PLACEHOLDERY) -->
     <div class="zone" style="top: 0%;">
-      <div class="zone-label">
-        1. Kategoria (Najczęstsza)<br>
-        <span class="zone-points">100 pkt | 0m - 200m</span>
-      </div>
+      <div class="zone-label">1. Larp<br><span class="zone-points">100 pkt | 0m - 200m</span></div>
     </div>
-
     <div class="zone" style="top: 20%;">
-      <div class="zone-label">
-        2. Kategoria (Zwykła)<br>
-        <span class="zone-points">250 pkt | 200m - 400m</span>
-      </div>
+      <div class="zone-label">2. Całkiem obvious<br><span class="zone-points">250 pkt | 200m - 400m</span></div>
     </div>
-
     <div class="zone" style="top: 40%;">
-      <div class="zone-label">
-        3. Kategoria (Rzadka)<br>
-        <span class="zone-points">500 pkt | 400m - 600m</span>
-      </div>
+      <div class="zone-label">3. Całkiem rare<br><span class="zone-points">500 pkt | 400m - 600m</span></div>
     </div>
-
     <div class="zone" style="top: 60%;">
-      <div class="zone-label">
-        4. Kategoria (Bardzo rzadka)<br>
-        <span class="zone-points">1000 pkt | 600m - 800m</span>
-      </div>
+      <div class="zone-label">4. Elitarna piłka wiedza<br><span class="zone-points">1000 pkt | 600m - 800m</span></div>
     </div>
-
     <div class="zone" style="top: 80%;">
-      <div class="zone-label">
-        5. Kategoria (Legendarna)<br>
-        <span class="zone-points">2500 pkt | 800m - 1000m</span>
-      </div>
+      <div class="zone-label rarity-5">5. ONE IN SKIBIDILION<br><span class="zone-points">2500 pkt | 800m - 1000m</span></div>
     </div>
 
-    <!-- Nurek w stylu Painta -->
+    <!-- Nurek -->
     <div id="diver">
       <svg viewBox="0 0 100 100" width="80" height="80">
-        <!-- Głowa -->
         <circle cx="50" cy="40" r="24" fill="#ffcc99" stroke="#000" stroke-width="5"/>
-        <!-- Maska / okulary -->
         <rect x="33" y="28" width="34" height="16" rx="4" fill="#00ffff" stroke="#000" stroke-width="4"/>
         <line x1="50" y1="28" x2="50" y2="44" stroke="#000" stroke-width="3"/>
-        <!-- Rurka -->
         <path d="M 68 35 L 82 35 L 82 10" fill="none" stroke="#ffeb3b" stroke-width="6" stroke-linecap="round"/>
-        <!-- Tułów i płetwy (koślawe) -->
         <path d="M 38 64 L 62 64 L 58 85 L 42 85 Z" fill="#ff3366" stroke="#000" stroke-width="4"/>
         <line x1="42" y1="85" x2="32" y2="98" stroke="#ffeb3b" stroke-width="6" stroke-linecap="round"/>
         <line x1="58" y1="85" x2="68" y2="98" stroke="#ffeb3b" stroke-width="6" stroke-linecap="round"/>
       </svg>
     </div>
 
-    <!-- Paintowe rybki i glony -->
+    <!-- Rybki i glony w stylu Painta -->
     <svg class="paint-art" style="top: 8%; right: 12%; width: 120px;" viewBox="0 0 120 70">
       <path d="M 20 35 Q 55 5 90 35 Q 55 65 20 35 Z" fill="#ff9900" stroke="#000" stroke-width="4"/>
       <polygon points="90,35 115,15 115,55" fill="#ff6600" stroke="#000" stroke-width="4"/>
       <circle cx="40" cy="28" r="5" fill="#fff" stroke="#000" stroke-width="3"/>
       <circle cx="39" cy="28" r="2" fill="#000"/>
     </svg>
-
     <svg class="paint-art" style="top: 32%; left: 10%; width: 110px; transform: scaleX(-1);" viewBox="0 0 120 70">
       <path d="M 20 35 Q 50 10 85 35 Q 50 60 20 35 Z" fill="#00ff99" stroke="#000" stroke-width="4"/>
       <polygon points="85,35 110,18 110,52" fill="#00cc66" stroke="#000" stroke-width="4"/>
       <circle cx="38" cy="28" r="5" fill="#fff" stroke="#000" stroke-width="3"/>
       <circle cx="37" cy="28" r="2" fill="#000"/>
     </svg>
-
     <svg class="paint-art" style="top: 58%; right: 18%; width: 140px;" viewBox="0 0 140 80">
       <path d="M 15 40 Q 60 5 100 40 Q 60 75 15 40 Z" fill="#cc33ff" stroke="#000" stroke-width="4"/>
       <polygon points="100,40 130,15 130,65" fill="#9900cc" stroke="#000" stroke-width="4"/>
@@ -285,53 +356,256 @@
       <circle cx="36" cy="30" r="2" fill="#000"/>
       <path d="M 25 48 L 40 44" stroke="#000" stroke-width="3"/>
     </svg>
-
-    <!-- Glony na dnie (Paint style) -->
     <svg class="paint-art" style="bottom: 0; left: 5%; width: 90px; height: 220px;" viewBox="0 0 100 220">
       <path d="M 20 220 Q 5 170 25 130 T 20 40" fill="none" stroke="#00cc44" stroke-width="10" stroke-linecap="round"/>
       <path d="M 55 220 Q 75 160 45 110 T 60 20" fill="none" stroke="#00aa33" stroke-width="12" stroke-linecap="round"/>
     </svg>
-
     <svg class="paint-art" style="bottom: 0; right: 8%; width: 110px; height: 200px;" viewBox="0 0 100 200">
       <path d="M 30 200 Q 10 140 40 100 T 30 30" fill="none" stroke="#22dd55" stroke-width="11" stroke-linecap="round"/>
       <path d="M 70 200 Q 90 150 60 100 T 75 10" fill="none" stroke="#009922" stroke-width="10" stroke-linecap="round"/>
     </svg>
-
-    <!-- Piasek na dnie -->
     <svg class="paint-art" style="bottom: 0; left: 0; width: 100%; height: 45px;" viewBox="0 0 1200 45" preserveAspectRatio="none">
       <path d="M 0 25 Q 150 5 300 25 T 600 20 T 900 30 T 1200 15 L 1200 45 L 0 45 Z" fill="#e6c280" stroke="#8a6d3b" stroke-width="4"/>
     </svg>
-
   </div>
 
   <script>
-    // PLACEHOLDERY PYTAŃ I ODPOWIEDZI (zaraz podmienimy na Twoje)
-    // rarity: 1 = najczęstsza (góra), 5 = legendarna (dno)
+    const RARITY_META = {
+      1: { name: "Larp", points: 100 },
+      2: { name: "Całkiem obvious", points: 250 },
+      3: { name: "Całkiem rare", points: 500 },
+      4: { name: "Elitarna piłka wiedza", points: 1000 },
+      5: { name: "ONE IN SKIBIDILION", points: 2500 }
+    };
+
+    const STOP_WORDS = new Set([
+      "w", "z", "i", "u", "o", "na", "do", "od", "po", "pw", "sw", "bm", "the", "in",
+      "ajczok", "ajczoka", "ajczokiem", "skibidi", "sulbiny", "sulbinach", "lucina", "lucinie",
+      "oblin", "gradki", "lord", "mega", "ultra", "big", "boss", "pan", "film"
+    ]);
+
     const questions = [
       {
-        text: "Pytanie przykładowe #1: Kto z grupy zawsze się spóźnia?",
-        answers: [
-          { word: "marek", rarity: 1, points: 100 },
-          { word: "kuba", rarity: 2, points: 250 },
-          { word: "tomek", rarity: 3, points: 500 },
-          { word: "bartek", rarity: 4, points: 1000 },
-          { word: "kacper", rarity: 5, points: 2500 }
-        ]
+        text: "1. Wymień miejsce publiczne oznaczone na Google Maps z Oblin-Grądki, Lucina lub Sulbin",
+        tiers: {
+          1: ["Ekolider", "Hetman Sulbiny", "Hotel & Restauracja Sulbin", "Plac Zabaw Sulbiny", "Park Sulbiny", "Kościół pw. św. Wojciecha BM w Lucinie"],
+          2: ["Interdruk", "Auto Plus Paweł Talarek", "Gminne Centrum Animacji Kultury w Sulbinach", "Salon Fryzjerski NINA", "Paczkomat Inpost"],
+          3: ["Meblo-Płyt", "Star Gaz", "Wulkanizacja Auto-Serwis", "Sprzedaż i Montaż Drzwi Arti - Doors Artur Kruk", "Łowisko Komercyjne", "Sklep Medyczny i wypożyczalnia Karolina Olkowska", "GreenWay Stacja ładowania", "dom spokojnej starości", "Auto Komis Sulbiny", "Usługi Fizjoterapeutyczne", "Barani Zakątek w Lucinie", "Figura Świętych"],
+          4: ["GreenPass", "BARAN MARCIN PAN ELEKTRYK INSTALACJE I SERWIS", "Chryzantemy Sulbiny", "Zielony Zakątek Garwolin", "Security System Serwis", "Inter-Team", "Good Direction", "Dziak Grzegorz. Nadruk folii na wyrobach z tworzyw sztucznych SULBINY"],
+          5: ["Sołtys Oblin-Grądki"]
+        }
       },
       {
-        text: "Pytanie przykładowe #2: Ulubiona gra/tekst z Discorda?",
-        answers: [
-          { word: "cs", rarity: 1, points: 100 },
-          { word: "lol", rarity: 2, points: 250 },
-          { word: "minecraft", rarity: 3, points: 500 },
-          { word: "fortnite", rarity: 4, points: 1000 },
-          { word: "saperek", rarity: 5, points: 2500 }
-        ]
+        text: "2. Powiedzenie / mem z ajczokiem",
+        tiers: {
+          1: ["Ajczoktwerk.mp4", "ajczokajki", "nowy rok nowy ja ajczok", "Ajczok stary"],
+          2: ["Ajczok face", "Ajczok i mefedron", "Ukrzyżowanie Ajczoka", "Biczowanie Ajczoka", "Ajczok Rozgwiazda"],
+          3: ["Whats in your head (ajczok)", "Ajczokus-Bukakus", "Ajczok Bukake", "Smyrkanie z darkinem", "kurczak ajczok (cs)", "Eldeński Władca ajczok", "Ajczok i zapora sieciowa windows defender"],
+          4: ["Ajczoczki", "AJCZK", "Ajczok A A Ajczok Ajczok", "Ajczokers", "Eye Choke"],
+          5: ["Ajczok 2024/2025"]
+        }
+      },
+      {
+        text: "3. Event skibidi",
+        tiers: {
+          1: ["Stasiajki", "Ajczokajki", "Szukanie Tokena Fortnite"],
+          2: ["Gril u Balasa", "sylwester u ababa", "team abab vs team parkur", "ban parkura", "kłótnia o endermany", "19stka peliego", "Działka u peliego", "18stka Piopio"],
+          3: ["daily biedronka luty", "Film fnaf", "Film fnaf 2", "jaja w tropikach watchparty"],
+          4: ["xAbab Gameshow", "Eminem koncert fortnite", "10/20 Sister Location by Balas"],
+          5: ["jelenie zombie"]
+        }
+      },
+      {
+        text: "4. Wymień obecnie zbanowaną na skibidi osobę",
+        tiers: {
+          1: ["Parkur"],
+          2: ["Wafel"],
+          3: ["Napi"],
+          4: ["Blueberry17"],
+          5: ["Szopisty"]
+        }
+      },
+      {
+        text: "5. Wymień grę, w której ktoś ze skibidi ma najwięcej godzin na Steam (publiczne godziny + Discord)",
+        tiers: {
+          1: ["counter strike 2 (cs2)", "Dead By Daylight (dbd)"],
+          2: ["The Binding of Isaac: Rebirth", "Bloons 6 TD"],
+          3: ["Team Fortress 2", "Terraria", "War Thunder"],
+          4: ["Geometry Dash", "Grand Theft Auto V (GTA V)", "Overwatch"],
+          5: ["Unturned"]
+        }
+      },
+      {
+        text: "6. Podaj nick osoby, w którym powtarzają się dwie różne litery (np. Piopio, xAbab)",
+        tiers: {
+          1: ["piopio", "xabab", "giogio", "rimurutokisaki"],
+          2: ["nieintereresie", "krikat", "shikimotosky"],
+          3: ["vcstats", "alya_nyaa", "kot adolfik"],
+          4: ["adrianno", "maseli2_kartofel", "grzegorz_", "kakashi_v", "bieniu_deazy", "mlody_imbir", "skibididevil", "doctor_smartypants", "never_mind", "kalinski"],
+          5: ["xoxeezz"]
+        }
+      },
+      {
+        text: "7. Przezwiska na Dzikusa",
+        tiers: {
+          1: ["Opaśnik", "Siostrojebca", "Kazirodcza świnia", "Grubas", "Grubaś", "Pulpet", "Baleron", "Kloc", "Wieloryb", "Świnia", "Spaślak", "Tłuścioch", "Grubcio", "Brzuchacz", "Kabanos", "Tucznik", "Tłucznik"],
+          2: ["Big Mac", "Słoń", "Świniobydle", "Obelix", "Big Chungus", "Czołg", "Tank", "Walec", "Kula", "Knur", "Knurzysko"],
+          3: ["Ultra Pulpet", "Mega Klusek", "Lord Baleron", "Czarny Pas w Jedzeniu", "chodząca lodówka", "Mobilna spiżarnia", "Magazyn kalorii", "Człowiek Michelin", "Boss Końcowy", "Final Boss", "Tryb XXL", "Kulkson", "Turbokloc", "MegaBąbel", "Król Drugiego Śniadania", "Smalcojad", "Olejojad"],
+          4: ["Lord Kaloryfer (ironicznie)", "Pączkomat 3000", "Michelin Prime", "Kulkotron", "Pulpetron", "Baryła.exe", "Big Chungus Pro Max", "Ziemniak Premium", "Gigapulpet", "Władca Lodówki", "Cesarz Kanapek", "Niszczyciel Krzeseł", "Człowiek-Kulka", "Mobilny bufet", "Nadmuchany ziemniak", "Omega Pulpet", "Kebabowy Tytan", "BOSS XXL", "Projekt 300 kg"],
+          5: ["ten którego stara jeździ audi"]
+        }
       }
     ];
 
+    function normalize(str) {
+      return str
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/ł/g, "l")
+        .replace(/[^a-z0-9\s]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function levenshtein(a, b) {
+      const m = a.length, n = b.length;
+      const dp = Array.from({ length: m + 1 }, () => Array(n + 1).fill(0));
+      for (let i = 0; i <= m; i++) dp[i][0] = i;
+      for (let j = 0; j <= n; j++) dp[0][j] = j;
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+        }
+      }
+      return dp[m][n];
+    }
+
+    function getKeywords(text) {
+      return normalize(text)
+        .split(" ")
+        .filter(w => w.length >= 3 && !STOP_WORDS.has(w));
+    }
+
+    function isGoodMatch(rawInput, target) {
+      const input = normalize(rawInput);
+      const tNorm = normalize(target);
+      if (!input || input.length < 2) return false;
+
+      if (input === tNorm) return true;
+
+      const parenMatch = target.match(/\(([^)]+)\)/);
+      if (parenMatch && normalize(parenMatch[1]) === input) return true;
+
+      const inputTokens = input.split(" ").filter(w => w.length > 0);
+      const meaningfulInput = inputTokens.filter(w => !STOP_WORDS.has(w));
+      if (meaningfulInput.length === 0) return false;
+
+      if (tNorm.length >= 4 && Math.abs(input.length - tNorm.length) <= 2) {
+        const maxDist = tNorm.length >= 8 ? 2 : 1;
+        if (levenshtein(input, tNorm) <= maxDist) return true;
+      }
+
+      if ((tNorm.split(" ").length >= 3 || tNorm.length >= 14) && input.length >= 6) {
+        if (tNorm.startsWith(input)) return true;
+      }
+
+      const targetKw = getKeywords(target);
+      if (targetKw.length >= 2) {
+        let matched = 0;
+        for (const ik of meaningfulInput) {
+          if (ik.length < 4) continue;
+          const hit = targetKw.some(tk => tk === ik || (ik.length >= 5 && tk.length >= 5 && levenshtein(ik, tk) <= 1));
+          if (hit) matched++;
+        }
+        if (matched >= 2 || (targetKw.length === 2 && matched === 1 && input.length >= 6 && targetKw[0].length >= 6 && meaningfulInput.includes(targetKw[0]))) {
+          return true;
+        }
+      }
+
+      return false;
+    }
+
+    let soundEnabled = true;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById("soundBtn").textContent = soundEnabled ? "🔊 Dźwięk: ON" : "🔇 Dźwięk: OFF";
+    }
+
+    function playTone(freq, duration, type = "sine", startOffset = 0, vol = 0.15) {
+      if (!soundEnabled || !AudioCtx) return;
+      if (!audioCtx) audioCtx = new AudioCtx();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime + startOffset);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime + startOffset);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + startOffset + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(audioCtx.currentTime + startOffset);
+      osc.stop(audioCtx.currentTime + startOffset + duration);
+    }
+
+    function playRaritySound(rarity) {
+      if (rarity === 0) {
+        playTone(150, 0.25, "sawtooth", 0, 0.12);
+      } else if (rarity === 1) {
+        playTone(260, 0.2, "triangle", 0);
+      } else if (rarity === 2) {
+        playTone(330, 0.18, "triangle", 0);
+        playTone(440, 0.22, "triangle", 0.12);
+      } else if (rarity === 3) {
+        playTone(392, 0.15, "sine", 0);
+        playTone(523, 0.15, "sine", 0.1);
+        playTone(659, 0.28, "sine", 0.2);
+      } else if (rarity === 4) {
+        playTone(440, 0.15, "square", 0, 0.08);
+        playTone(554, 0.15, "square", 0.1, 0.08);
+        playTone(659, 0.15, "square", 0.2, 0.08);
+        playTone(880, 0.4, "square", 0.3, 0.1);
+      } else if (rarity === 5) {
+        [523, 659, 784, 1046, 1318].forEach((f, idx) => {
+          playTone(f, 0.45, "triangle", idx * 0.09, 0.16);
+        });
+      }
+    }
+
+    function spawnConfetti(count, colors) {
+      for (let i = 0; i < count; i++) {
+        const p = document.createElement("div");
+        p.className = "particle";
+        p.style.left = Math.random() * 100 + "vw";
+        p.style.top = "-10px";
+        p.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        p.style.animationDuration = (1.1 + Math.random() * 1.2) + "s";
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 2500);
+      }
+    }
+
+    function triggerRarityEffect(rarity) {
+      document.body.classList.remove("shake-light", "shake-heavy");
+      void document.body.offsetWidth;
+      if (rarity === 3) {
+        spawnConfetti(20, ["#00e5ff", "#ffffff", "#2979ff"]);
+      } else if (rarity === 4) {
+        document.body.classList.add("shake-light");
+        spawnConfetti(45, ["#e040fb", "#7c4dff", "#ffeb3b"]);
+      } else if (rarity === 5) {
+        document.body.classList.add("shake-heavy");
+        spawnConfetti(100, ["#ffd700", "#ff5722", "#ffeb3b", "#ffffff"]);
+      }
+    }
+
     let currentIndex = 0;
     let totalScore = 0;
+    let answeredCurrent = false;
+    let history = [];
 
     const questionText = document.getElementById("questionText");
     const answerInput = document.getElementById("answerInput");
@@ -339,58 +613,119 @@
     const scoreDisplay = document.getElementById("scoreDisplay");
     const questionCounter = document.getElementById("questionCounter");
     const diver = document.getElementById("diver");
+    const diveBtn = document.getElementById("diveBtn");
 
     function loadQuestion() {
       const q = questions[currentIndex];
+      answeredCurrent = false;
+      diveBtn.disabled = false;
+      answerInput.disabled = false;
       questionText.textContent = q.text;
       questionCounter.textContent = `${currentIndex + 1}/${questions.length}`;
       answerInput.value = "";
       feedbackText.textContent = "";
       diver.style.top = "20px";
+      answerInput.focus();
     }
 
     function checkAnswer() {
-      const userVal = answerInput.value.trim().toLowerCase();
-      if (!userVal) return;
+      if (answeredCurrent) { nextQuestion(); return; }
+      const raw = answerInput.value.trim();
+      if (!raw) return;
 
       const q = questions[currentIndex];
-      const match = q.answers.find(a => a.word === userVal);
+      let matched = null;
 
-      if (match) {
-        totalScore += match.points;
+      for (let r = 5; r >= 1; r--) {
+        const list = q.tiers[r] || [];
+        const found = list.find(item => isGoodMatch(raw, item));
+        if (found) {
+          matched = { word: found, rarity: r, points: RARITY_META[r].points };
+          break;
+        }
+      }
+
+      if (matched) {
+        answeredCurrent = true;
+        totalScore += matched.points;
         scoreDisplay.textContent = totalScore;
+        history[currentIndex] = { user: raw, matched: matched.word, rarity: matched.rarity, points: matched.points };
 
-        // Przeliczenie głębokości w oceanie (0% do 85%)
-        const targetPercent = (match.rarity - 1) * 20 + 6;
+        const targetPercent = (matched.rarity - 1) * 20 + 6;
         diver.style.top = `${targetPercent}%`;
 
-        feedbackText.style.color = "#008000";
-        feedbackText.textContent = `Trafione! Kategoria #${match.rarity} (+${match.points} pkt)`;
+        feedbackText.style.color = matched.rarity === 5 ? "#e65100" : "#008000";
+        feedbackText.textContent = `Trafione: "${matched.word}" — ${RARITY_META[matched.rarity].name}! (+${matched.points} pkt)`;
 
-        // Automatycznie przewiń widok do nurka
+        playRaritySound(matched.rarity);
+        triggerRarityEffect(matched.rarity);
+
         setTimeout(() => {
           diver.scrollIntoView({ behavior: "smooth", block: "center" });
-        }, 300);
+        }, 250);
       } else {
+        playRaritySound(0);
         feedbackText.style.color = "#d32f2f";
-        feedbackText.textContent = "Nie ma takiej odpowiedzi na liście! Spróbuj jeszcze raz.";
+        feedbackText.textContent = "Nie ma takiej odpowiedzi (albo wpisałeś zbyt ogólne słowo)! Próbuj dalej lub kliknij Dalej →";
       }
     }
 
     function nextQuestion() {
-      currentIndex = (currentIndex + 1) % questions.length;
-      loadQuestion();
+      if (!history[currentIndex]) {
+        history[currentIndex] = { user: answerInput.value.trim() || "(pominięto)", matched: null, rarity: 0, points: 0 };
+      }
+      if (currentIndex + 1 < questions.length) {
+        currentIndex++;
+        loadQuestion();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else {
+        showEndScreen();
+      }
+    }
+
+    function showEndScreen() {
+      document.getElementById("gameBox").style.display = "none";
+      document.getElementById("ocean").style.display = "none";
+      const endScreen = document.getElementById("endScreen");
+      endScreen.style.display = "block";
+
+      const hits = history.filter(h => h && h.matched).length;
+      document.getElementById("finalScore").textContent = totalScore;
+      document.getElementById("finalHits").textContent = hits;
+      document.getElementById("finalTotal").textContent = questions.length;
+
+      const container = document.getElementById("summaryContainer");
+      container.innerHTML = "";
+
+      questions.forEach((q, idx) => {
+        const h = history[idx] || { user: "(pominięto)", matched: null, rarity: 0, points: 0 };
+        const div = document.createElement("div");
+        div.className = "summary-question";
+
+        let html = `<div class="summary-q-title">${q.text}</div>`;
+        if (h.matched) {
+          html += `<div class="user-pick">✅ Twoja odpowiedź: <strong>${h.matched}</strong> (${RARITY_META[h.rarity].name}, +${h.points} pkt)</div>`;
+        } else {
+          html += `<div class="user-pick" style="background:#ffebee;">❌ Nietrafione / pominięte (wpisano: ${h.user})</div>`;
+        }
+
+        for (let r = 1; r <= 5; r++) {
+          const items = q.tiers[r].join(", ");
+          html += `<div class="rarity-block r${r}"><strong>${RARITY_META[r].name} (${RARITY_META[r].points} pkt):</strong> ${items}</div>`;
+        }
+
+        div.innerHTML = html;
+        container.appendChild(div);
+      });
+
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    // Enter wysyła odpowiedź
     answerInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter") checkAnswer();
     });
 
-    // Start
     loadQuestion();
   </script>
-
 </body>
 </html>
