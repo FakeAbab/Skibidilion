@@ -534,18 +534,9 @@
 <body>
 
   <!-- Muzyka w tle oraz dźwięki poprawnej i błędnej odpowiedzi -->
-  <audio id="bgmAudio" loop preload="auto">
-    <source id="bgmSourceMp4" src="" type="video/mp4" />
-    <source id="bgmSourceAudio" src="" type="audio/mp4" />
-  </audio>
-  <audio id="correctAudio" preload="auto">
-    <source src="slimakajki/Poprawna.mp4" type="video/mp4" />
-    <source src="slimakajki/Poprawna.mp4" type="audio/mp4" />
-  </audio>
-  <audio id="wrongAudio" preload="auto">
-    <source id="wrongSourceMp4" src="" type="video/mp4" />
-    <source id="wrongSourceAudio" src="" type="audio/mp4" />
-  </audio>
+  <audio id="bgmAudio" loop preload="auto"></audio>
+  <audio id="correctAudio" preload="auto"></audio>
+  <audio id="wrongAudio" preload="auto"></audio>
 
   <div class="header-sky">
     <img src="slimakajki/SKIBIDILIONLOGO.gif" alt="SKIBIDILION" class="logo-img" />
@@ -678,8 +669,8 @@
 
     const STOP_WORDS = new Set([
       "w", "z", "i", "u", "o", "na", "do", "od", "po", "pw", "sw", "bm", "the", "in",
-      "ajczok", "ajczoka", "ajczokiem", "skibidi", "skibidilion", "sulbiny", "sulbinach",
-      "lucina", "lucinie", "oblin", "gradki", "lord", "mega", "ultra", "big", "boss", "pan", "film"
+      "ajczok", "ajczoka", "ajczokiem", "ajczoki", "skibidi", "skibidilion", "sulbiny", "sulbinach",
+      "lucina", "lucinie", "oblin", "gradki", "lord", "mega", "ultra", "big", "boss", "pan", "film", "soltys"
     ]);
 
     const questions = [
@@ -786,6 +777,7 @@
         .filter(w => w.length >= 3 && !STOP_WORDS.has(w));
     }
 
+    // Bardziej restrykcyjne dopasowanie: bez dzikiego łapania krótszych słów w dłuższych (np. "ajczoki" != "ajczoczki", "sołtys" != "Sołtys Oblin-Grądki")
     function isGoodMatch(rawInput, target) {
       const input = normalize(rawInput);
       const tNorm = normalize(target);
@@ -795,33 +787,44 @@
       const meaningfulInput = inputTokens.filter(w => !STOP_WORDS.has(w));
       if (meaningfulInput.length === 0) return false;
 
+      // Dokładne dopasowanie lub dokładna zawartość w nawiasie
       if (input === tNorm) return true;
 
       const parenMatch = target.match(/\(([^)]+)\)/);
       if (parenMatch && normalize(parenMatch[1]) === input) return true;
 
-      if (tNorm.length >= 4 && Math.abs(input.length - tNorm.length) <= 2) {
-        const maxDist = tNorm.length >= 8 ? 2 : 1;
-        if (levenshtein(input, tNorm) <= maxDist) return true;
+      // Literówka w pojedynczym słowie / krótkim haśle — tylko bardzo zbliżona długość
+      if (tNorm.length >= 5 && Math.abs(input.length - tNorm.length) <= 1) {
+        if (levenshtein(input, tNorm) === 1) return true;
+      }
+      if (tNorm.length >= 9 && Math.abs(input.length - tNorm.length) <= 2) {
+        if (levenshtein(input, tNorm) <= 2) return true;
       }
 
-      if (tNorm.split(" ").length >= 3 || tNorm.length >= 14) {
-        const startsWithStop = STOP_WORDS.has(inputTokens[0]);
-        const minPrefixLen = startsWithStop ? 9 : 6;
-        if (input.length >= minPrefixLen && tNorm.startsWith(input)) {
+      // Długie hasła (np. "ten którego stara jeździ audi") — musi być sensowny początek co najmniej 9 znaków
+      if (tNorm.split(" ").length >= 3 && tNorm.length >= 14) {
+        if (input.length >= 9 && tNorm.startsWith(input)) {
           return true;
         }
       }
 
+      // Wielowyrazowe hasła (np. "Sołtys Oblin-Grądki"): wymagamy dopasowania kluczowego słowa z listy targetKw
       const targetKw = getKeywords(target);
       if (targetKw.length >= 2) {
-        let matched = 0;
-        for (const ik of meaningfulInput) {
-          if (ik.length < 4) continue;
-          const hit = targetKw.some(tk => tk === ik || (ik.length >= 5 && tk.length >= 5 && levenshtein(ik, tk) <= 1));
-          if (hit) matched++;
+        let matchedKw = 0;
+        for (const tk of targetKw) {
+          const hasTk = meaningfulInput.some(ik => {
+            if (ik === tk) return true;
+            if (ik.length >= 5 && tk.length >= 5 && Math.abs(ik.length - tk.length) <= 1) {
+              return levenshtein(ik, tk) === 1;
+            }
+            return false;
+          });
+          if (hasTk) matchedKw++;
         }
-        if (matched >= 2 || (targetKw.length === 2 && matched === 1 && input.length >= 6 && targetKw[0].length >= 6 && meaningfulInput.includes(targetKw[0]))) {
+
+        if (matchedKw >= 2) return true;
+        if (targetKw.length === 2 && matchedKw === 1 && input.length >= 7 && targetKw.some(tk => tk.length >= 6 && meaningfulInput.includes(tk))) {
           return true;
         }
       }
@@ -829,65 +832,115 @@
       return false;
     }
 
-    // Muzyka w tle + dźwięki Poprawna.mp4 i Błędna.mp4
+    // Audio: plik z GitHuba + fallback synth loop w Web Audio API, gdy plik nie działa lub jest zablokowany
     const bgmAudio = document.getElementById("bgmAudio");
     const correctAudio = document.getElementById("correctAudio");
     const wrongAudio = document.getElementById("wrongAudio");
 
-    const encodedBgmUrl = encodeURI("slimakajki/Sneaky Snitch (Kevin MacLeod) - Background Music (HD).mp4");
-    const encodedWrongUrl = encodeURI("slimakajki/Błędna.mp4");
+    bgmAudio.src = encodeURI("slimakajki/Sneaky Snitch (Kevin MacLeod) - Background Music (HD).mp4");
+    correctAudio.src = encodeURI("slimakajki/Poprawna.mp4");
+    wrongAudio.src = encodeURI("slimakajki/Błędna.mp4");
 
-    document.getElementById("bgmSourceMp4").src = encodedBgmUrl;
-    document.getElementById("bgmSourceAudio").src = encodedBgmUrl;
-    document.getElementById("wrongSourceMp4").src = encodedWrongUrl;
-    document.getElementById("wrongSourceAudio").src = encodedWrongUrl;
-
-    bgmAudio.load();
-    wrongAudio.load();
-
-    // Muzyka w tle znacznie ciszej niż efekty poprawnej/błędnej odpowiedzi
     bgmAudio.volume = 0.14;
     correctAudio.volume = 1.0;
     wrongAudio.volume = 1.0;
 
     let musicEnabled = true;
-    let musicLoadError = false;
+    let fileBgmReady = false;
+    let usingFallbackSynth = false;
     let soundEnabled = true;
 
-    bgmAudio.addEventListener("error", () => {
-      musicLoadError = true;
-      document.getElementById("musicBtn").textContent = "🎵 Brak pliku OST";
-    });
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+    let synthLoopTimer = null;
 
-    bgmAudio.addEventListener("canplay", () => {
-      musicLoadError = false;
+    const SNEAKY_NOTES = [293.66, 349.23, 440.00, 392.00, 329.63, 293.66, 261.63, 329.63];
+    let synthStep = 0;
+
+    function ensureAudioCtx() {
+      if (!AudioCtx) return null;
+      if (!audioCtx) audioCtx = new AudioCtx();
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function startFallbackSynth() {
+      if (!musicEnabled || synthLoopTimer) return;
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      usingFallbackSynth = true;
+      document.getElementById("musicBtn").textContent = "🎵 Muzyka: ON";
+
+      const playStep = () => {
+        if (!musicEnabled || !usingFallbackSynth || !audioCtx || audioCtx.state !== "running") return;
+        const freq = SNEAKY_NOTES[synthStep % SNEAKY_NOTES.length];
+        synthStep++;
+
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.022, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0008, audioCtx.currentTime + 0.24);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.25);
+      };
+
+      playStep();
+      synthLoopTimer = setInterval(playStep, 280);
+    }
+
+    function stopFallbackSynth() {
+      usingFallbackSynth = false;
+      if (synthLoopTimer) {
+        clearInterval(synthLoopTimer);
+        synthLoopTimer = null;
+      }
+    }
+
+    bgmAudio.addEventListener("canplaythrough", () => {
+      fileBgmReady = true;
       if (musicEnabled) {
-        document.getElementById("musicBtn").textContent = "🎵 Muzyka: ON";
+        stopFallbackSynth();
+        bgmAudio.volume = 0.14;
+        bgmAudio.play().catch(() => startFallbackSynth());
       }
     });
 
+    bgmAudio.addEventListener("error", () => {
+      fileBgmReady = false;
+      if (musicEnabled) startFallbackSynth();
+    });
+
     function startBackgroundMusic() {
-      if (!musicEnabled || musicLoadError) return;
+      if (!musicEnabled) return;
+      ensureAudioCtx();
       bgmAudio.volume = 0.14;
-      const promise = bgmAudio.play();
-      if (promise && typeof promise.catch === "function") {
-        promise.catch(() => {});
+      const p = bgmAudio.play();
+      if (p && typeof p.then === "function") {
+        p.then(() => {
+          fileBgmReady = true;
+          stopFallbackSynth();
+        }).catch(() => {
+          if (!fileBgmReady) startFallbackSynth();
+        });
       }
     }
 
     function toggleMusic() {
-      if (musicLoadError) {
-        bgmAudio.load();
-      }
       musicEnabled = !musicEnabled;
       const btn = document.getElementById("musicBtn");
       if (musicEnabled) {
         btn.textContent = "🎵 Muzyka: ON";
-        bgmAudio.volume = 0.14;
-        bgmAudio.play().catch(() => {});
+        startBackgroundMusic();
       } else {
         btn.textContent = "🎵 Muzyka: OFF";
         bgmAudio.pause();
+        stopFallbackSynth();
       }
     }
 
@@ -898,11 +951,22 @@
 
     function playClip(audioEl) {
       if (!soundEnabled || !audioEl) return;
+      const prevBgmVol = bgmAudio.volume;
+      bgmAudio.volume = 0.03;
       audioEl.volume = 1.0;
       audioEl.currentTime = 0;
-      const promise = audioEl.play();
-      if (promise && typeof promise.catch === "function") {
-        promise.catch(() => {});
+      const p = audioEl.play();
+      if (p && typeof p.then === "function") {
+        p.then(() => {
+          audioEl.onended = () => {
+            if (musicEnabled) bgmAudio.volume = prevBgmVol;
+          };
+          setTimeout(() => {
+            if (musicEnabled) bgmAudio.volume = prevBgmVol;
+          }, 1500);
+        }).catch(() => {
+          if (musicEnabled) bgmAudio.volume = prevBgmVol;
+        });
       }
     }
 
@@ -977,18 +1041,13 @@
     }
 
     function startGame() {
+      startBackgroundMusic();
       document.getElementById("startBox").style.display = "none";
       gameBox.style.display = "block";
       loadQuestion();
     }
 
-    startBtn.addEventListener("click", () => {
-      if (musicEnabled && !musicLoadError) {
-        bgmAudio.volume = 0.14;
-        bgmAudio.play().catch(() => {});
-      }
-      startGame();
-    });
+    startBtn.addEventListener("click", startGame);
 
     function startTimer() {
       clearInterval(timerInterval);
