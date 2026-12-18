@@ -833,6 +833,11 @@
       "ajczk"
     ]);
 
+    // Znormalizowane hasła wymagające wpisania całej nazwy (bez zaliczania samego pojedynczego słowa)
+    const EXACT_PHRASE_ONLY_ANSWERS = new Set([
+      "soltys oblin gradki"
+    ]);
+
     const questions = [
       {
         text: "1. Wymień miejsce publiczne oznaczone na google maps z Oblin-Grądki Lucina lub Sulbin",
@@ -971,6 +976,11 @@
 
       if (input === tNorm) return true;
 
+      // Jeśli hasło wymaga pełnej frazy, nie zaliczamy go po samym pojedynczym słowie
+      if (EXACT_PHRASE_ONLY_ANSWERS.has(tNorm)) {
+        return false;
+      }
+
       const parenMatch = target.match(/\(([^)]+)\)/);
       if (parenMatch && input === normalize(parenMatch[1])) {
         return true;
@@ -1002,7 +1012,7 @@
       const { tNorm, tokens, coreTokens } = analyzeTargetAnswer(target, questionIdx);
 
       // Wyłączone z autokorekty hasła zaliczają się wyłącznie po dokładnym dopasowaniu w KROKU 1
-      if (NO_TYPO_CORRECTION_ANSWERS.has(tNorm)) {
+      if (NO_TYPO_CORRECTION_ANSWERS.has(tNorm) || EXACT_PHRASE_ONLY_ANSWERS.has(tNorm)) {
         return false;
       }
 
