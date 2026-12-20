@@ -1051,7 +1051,7 @@
             }
           },
           {
-            text: "3. Podaj grę wydaną przez Ślimaqa",
+            text: "3. Nazwij grę wydaną przez Ślimaqa",
             tiers: {
               1: ["Biedronka", "Biedronka 2"],
               2: ["krab", "Five nights at Piopio's", "multidronka", "Biedronka 2 DEMO", "Biedronka DEMO"],
@@ -1539,6 +1539,10 @@
         return matchedCount >= minRequired;
       }
 
+      if (inputTokens.length === 1 && coreTokens.length > 1) {
+        return false;
+      }
+
       const effectiveInputTokens = inputTokens.filter(w => !FILLER_WORDS.has(w));
       const queryTokens = effectiveInputTokens.length > 0 ? effectiveInputTokens : inputTokens;
       const expandedQueryTokens = new Set([
@@ -1642,6 +1646,10 @@
       }
 
       const inputTokens = input.split(" ").filter(Boolean);
+      if (inputTokens.length === 1 && coreTokens.length > 1) {
+        return false;
+      }
+
       const effectiveInputTokens = inputTokens.filter(w => !FILLER_WORDS.has(w));
       const queryTokens = effectiveInputTokens.length > 0 ? effectiveInputTokens : inputTokens;
 
@@ -1695,6 +1703,10 @@
         ) {
           return null;
         }
+      }
+
+      for (const item of list) {
+        if (getAnswerVariants(item).includes(input)) return item;
       }
 
       for (const item of list) {
@@ -1912,7 +1924,6 @@
     }
 
     function selectArchiveDay(dayIdx) {
-      if (gameInProgress) return;
       activeDayIndex = dayIdx;
       questions = GAME_DAYS[activeDayIndex].questions;
       const day = GAME_DAYS[activeDayIndex];
@@ -1920,9 +1931,8 @@
       closeArchiveModal();
       resetGameStateToStart();
       gameBox.style.display = "none";
-      ocean.style.display = "block";
       document.getElementById("startBox").style.display = "block";
-      headerSky.scrollIntoView({ behavior: "smooth", block: "start" });
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     function restartCurrentDay() {
@@ -1932,12 +1942,15 @@
 
     function resetGameStateToStart() {
       clearInterval(timerInterval);
+      gameInProgress = false;
       currentIndex = 0;
       totalScore = 0;
       diverTopPx = START_DIVER_TOP;
       questionResolved = false;
       history = [];
       scoreDisplay.textContent = "0";
+      diver.style.top = `${START_DIVER_TOP}px`;
+      updateDepthDisplay();
       headerSky.style.display = "block";
       document.getElementById("endScreen").style.display = "none";
       ocean.style.display = "block";
