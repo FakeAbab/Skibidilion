@@ -122,11 +122,105 @@
       box-shadow: 0 20px 45px rgba(0, 0, 0, 0.35);
     }
 
+    .day-label-pill {
+      display: inline-block;
+      margin-bottom: 10px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
     .start-info {
       margin: 0 0 18px;
       font-size: 1rem;
       color: var(--text-main);
       font-weight: 500;
+    }
+
+    .start-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    /* Modal Archiwum (dostępny tylko przed grą lub po jej zakończeniu) */
+    .archive-modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.82);
+      backdrop-filter: blur(8px);
+      z-index: 10000;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .archive-modal-backdrop.open {
+      display: flex;
+    }
+
+    .archive-modal {
+      width: min(560px, 100%);
+      background: #0f172a;
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+      text-align: left;
+    }
+
+    .archive-modal h3 {
+      margin: 0 0 8px;
+      font-size: 1.35rem;
+      color: var(--text-main);
+    }
+
+    .archive-modal p {
+      margin: 0 0 18px;
+      font-size: 0.92rem;
+      color: var(--text-muted);
+    }
+
+    .archive-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .archive-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: rgba(2, 6, 23, 0.7);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      transition: border-color 0.15s ease;
+    }
+
+    .archive-item.active-day {
+      border-color: rgba(56, 189, 248, 0.55);
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    .archive-item-title {
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--text-main);
+    }
+
+    .archive-item-sub {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-top: 2px;
     }
 
     /* Pływający panel gry zjeżdżający razem z nurkiem */
@@ -207,6 +301,20 @@
       font-size: 1.15rem;
       padding: 13px 34px;
       border-radius: 12px;
+    }
+
+    .btn-archive {
+      font-size: 1rem;
+      padding: 13px 22px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+      border: 1px solid var(--card-border);
+      box-shadow: none;
+    }
+
+    .btn-archive:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.16);
     }
 
     .btn-next {
@@ -452,8 +560,23 @@
     .end-card h2 {
       text-align: center;
       font-size: 1.9rem;
-      margin: 0 0 20px;
+      margin: 0 0 8px;
       letter-spacing: -0.02em;
+    }
+
+    .end-day-sub {
+      text-align: center;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+      font-weight: 600;
+    }
+
+    .end-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
     }
 
     .stats-grid {
@@ -653,8 +776,24 @@
     <div class="subtitle">Jak dobrze znasz Skibidi? Jesteś Larper czy prawdziwy Ajczok type knowledgde?</div>
 
     <div class="start-box" id="startBox">
+      <div class="day-label-pill" id="activeDayPill">Dzień 2 • Dzisiejszy zestaw</div>
       <p class="start-info">7 pytań • 30 sekund na każde • punktacja 10 / 25 / 50 / 75 / 100 pkt</p>
-      <button class="btn-start" id="startBtn">ROZPOCZNIJ</button>
+      <div class="start-actions">
+        <button class="btn-start" id="startBtn">ROZPOCZNIJ</button>
+        <button class="btn-archive" id="openArchiveStartBtn" onclick="openArchiveModal()">🗂️ ARCHIWUM</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Archiwum -->
+  <div class="archive-modal-backdrop" id="archiveModalBackdrop">
+    <div class="archive-modal">
+      <h3>🗂️ Archiwum dni</h3>
+      <p>Wybierz zestaw pytań, w który chcesz zagrać. Do archiwum można wejść wyłącznie przed rozpoczęciem gry lub po jej zakończeniu.</p>
+      <div class="archive-list" id="archiveList"></div>
+      <div style="text-align: right;">
+        <button class="btn-mini" onclick="closeArchiveModal()">Zamknij</button>
+      </div>
     </div>
   </div>
 
@@ -663,6 +802,11 @@
     <div class="end-card">
       <img src="slimakajki/SKIBIDILIONLOGO.gif" alt="SKIBIDILION" class="end-logo-img" />
       <h2>Koniec nurkowania</h2>
+      <div class="end-day-sub" id="endDaySubtitle"></div>
+      <div class="end-actions">
+        <button class="btn-archive" onclick="openArchiveModal()">🗂️ ARCHIWUM</button>
+        <button class="btn-mini" onclick="restartCurrentDay()">↻ Zagraj ponownie ten dzień</button>
+      </div>
       <div class="stats-grid">
         <div class="stat-box">
           <div class="stat-label">Łączny wynik</div>
@@ -838,7 +982,20 @@
       "soltys oblin gradki"
     ]);
 
-    // Słownik synonimów i równoważnych określeń (klucz = wpisany synonim, wartość = znormalizowane lub docelowe hasło)
+    // Aliasy wyjęte z nawiasów (niewidoczne na stronie, ale w 100% zaliczane w autokorekcie)
+    const ANSWER_ALIASES = {
+      "ślimaq": ["ślimakju", "slimakju"],
+      "Kars00wnik": ["Krystian", "krystian"],
+      "Podlasie": ["BiBiBi", "bibibi"],
+      "Balu król": ["San Diego", "san diego"],
+      "counter strike 2": ["cs2", "cs 2", "counter strike"],
+      "Dead By Daylight": ["dbd"],
+      "Grand Theft Auto V": ["gta v", "gta 5", "gta"],
+      "Plants vs Zombies Garden Warfare 2": ["pvz", "pvz gw2", "pvzgw2"],
+      "Mount & Blade II: Bannerlord": ["M&B", "m&b", "mb", "bannerlord"]
+    };
+
+    // Słownik synonimów i równoważnych określeń (klucz = wpisany synonim, wartość = docelowe hasło)
     const SYNONYMS_MAP = {
       "zbanowanie parkura": "ban parkura",
       "ban na parkura": "ban parkura",
@@ -852,21 +1009,12 @@
       "grill u balasa": "gril u balasa",
       "sylwester ababa": "sylwester u ababa",
       "dzialka peliego": "dzialka u peliego",
-      "cs2": "counter strike 2 cs2",
-      "cs 2": "counter strike 2 cs2",
-      "counter strike": "counter strike 2 cs2",
-      "dbd": "dead by daylight dbd",
-      "dead by daylight": "dead by daylight dbd",
       "isaac": "the binding of isaac rebirth",
       "binding of isaac": "the binding of isaac rebirth",
-      "bloons": "bloons 6 td",
-      "bloons td 6": "bloons 6 td",
+      "bloons": "bloons td 6",
+      "bloons 6 td": "bloons td 6",
       "tf2": "team fortress 2",
       "team fortress": "team fortress 2",
-      "gta": "grand theft auto v gta v",
-      "gta 5": "grand theft auto v gta v",
-      "gta v": "grand theft auto v gta v",
-      "grand theft auto": "grand theft auto v gta v",
       "otylosc": "grubas",
       "zapasiony": "grubas",
       "utuczony": "tucznik",
@@ -878,78 +1026,376 @@
       "paczek": "paczkoma"
     };
 
-    const questions = [
+    // Baza dni w archiwum (najnowszy dzień na górze)
+    const GAME_DAYS = [
       {
-        text: "1. Wymień miejsce publiczne oznaczone na google maps z Oblin-Grądki Lucina lub Sulbin",
-        tiers: {
-          1: ["Ekolider", "Hetman Sulbiny", "Hotel & Restauracja Sulbin", "Plac Zabaw Sulbiny", "Park Sulbiny", "Kościół pw. św. Wojciecha BM w Lucinie"],
-          2: ["Interdruk", "Auto Plus Paweł Talarek", "Gminne Centrum Animacji Kultury w Sulbinach", "Salon Fryzjerski NINA", "Paczkomat Inpost"],
-          3: ["Meblo-Płyt", "Star Gaz", "Wulkanizacja Auto-Serwis", "Sprzedaż i Montaż Drzwi Arti - Doors Artur Kruk", "Łowisko Komercyjne", "Sklep Medyczny i wypożyczalnia Karolina Olkowska", "GreenWay Stacja ładowania", "dom spokojnej starości", "Auto Komis Sulbiny", "Usługi Fizjoterapeutyczne", "Barani Zakątek w Lucinie", "Figura Świętych"],
-          4: ["GreenPass", "BARAN MARCIN PAN ELEKTRYK INSTALACJE I SERWIS", "Chryzantemy Sulbiny", "Zielony Zakątek Garwolin", "Security System Serwis", "Inter-Team", "Good Direction", "Dziak Grzegorz. Nadruk folii na wyrobach z tworzyw sztucznych SULBINY"],
-          5: ["Sołtys Oblin-Grądki"]
-        }
+        id: "day2",
+        title: "Dzień 2",
+        subtitle: "Dzisiejszy zestaw (20 grudnia 2026)",
+        questions: [
+          {
+            text: "1. Wymień OG użytkownika (takiego który dołączył w 2023 roku)",
+            tiers: {
+              1: ["piopio", "balas", "xabab", "pioterparkur", "ślimaq"],
+              2: ["dzikus33k", "axyd"],
+              3: ["Kars00wnik", "Sidzej", "giogio", "napi", "gowbi", "Wafel"],
+              4: ["Fottotex", "jarjardrinks", "kot adolfik", "Kulin06", "Kaliński"],
+              5: ["Malinka"]
+            }
+          },
+          {
+            text: "2. Podaj nazwę roli na skibidi",
+            tiers: {
+              1: ["Sigma", "sigma skibidi", "ultra sigma", "ultimate sigma", "og skibidi"],
+              2: ["boty", "Eldeński Władca", "zabójczy kroko", "mango"],
+              3: ["Musico", "vcstats", "mudae", "lara"],
+              4: ["kot adolfik"],
+              5: ["Server Booster"]
+            }
+          },
+          {
+            text: "3. Podaj grę wydaną przez Ślimaqa",
+            tiers: {
+              1: ["Biedronka", "Biedronka 2"],
+              2: ["krab", "Five nights at Piopio's", "multidronka"],
+              3: ["Scratch ma BARDZO DŁUGIE ręce?", "Abab w krainie opium", "biedronka idzie po mleko", "Biedronka 2 DEMO", "Biedronka DEMO"],
+              4: ["Dziki Kot", "Koło Fortuny Clicker", "Car Racer : Reborn", "The Car Racer 2", "A game about falling...", "Short Adventure - a platformer", "karpie gra przeżycie", "ChaOS v2.1! The Remix Update", "Zombie Apocalypse! REBORN", "Ball 3.0[or not lol]", "P.I.S.A.N.K.A.", "The Slimaq`s Hardest Game"],
+              5: ["A game or something, i don`t know"]
+            }
+          },
+          {
+            text: "4. Podaj nazwę publicznego filmu z kanału \"Balas\" lub \"Piopio\" na Youtube",
+            strictTitleMatch: true,
+            tiers: {
+              1: [
+                "Plants vs. Zombies Dr. Zomboss boss in 2024",
+                "Biedronka PART 1",
+                "Obi Wan Kenobi vs Anakin Skywalker BUT its TERRARIA",
+                "To już KONIEC DAILY :-(",
+                "WAKACYJNA BIEDRONKA ☀️",
+                "WIELKI FINAŁ",
+                "Batman Arkham Asylum Bane boss fight",
+                "FNaF6- Insanity Ending",
+                "FNaF6 Saturday- Completion Ending",
+                "FNaF4-Night5"
+              ],
+              2: [
+                "Nowy rok nowy ja",
+                "Żeby pokonać WIELKIEGO CZARNUCHA, trzeba się dobrze ROZGRZAĆ!",
+                "CZARNY BOSS JEST STRASZNY!",
+                "BIEDRONKA 2 POWRACA!",
+                "Odcinek BONUSOWY!",
+                "Miałem CEL, ale okazał się zbyt TRUDNY!",
+                "CZAS NA BOSSA!",
+                "ROZGRZEWKA !",
+                "Czas na Biedronka PART 2!",
+                "Tak Szybko?!",
+                "KONIEC BIEDRONKI 2",
+                "Cichy Odcinek",
+                "CZAS POKONAĆ REDUCIN!",
+                "POWRÓT FIVE NIGHTS AT BIEDRONKA'S!",
+                "KRAB",
+                "POCZĄTEK ZMAGAŃ",
+                "UDAŁO SIĘ!",
+                "PSYCHA SIADA",
+                "Cuphead - The Root Pack S Rank",
+                "FNaF Sister Location-Golden Freddy",
+                "FNaF Sister Location-Bottom Shelf",
+                "FNaF Sister Location-Top Shelf"
+              ],
+              3: [
+                "Jestem miły",
+                "Boss BIEDRONKA, jest ciężki!",
+                "Granie w Biedre z @xAbab_ , ale boss jest za ciężki.",
+                "Jeszcze Styczeń ale @xAbab_ mnie zainspirował",
+                "Mój głos sie nie nagrał ale @xAbab_ coś gadał.",
+                "Pierwszy odcinek z Biedronki w wersji FNAF'a!",
+                "3 poziom w grze KRAB!",
+                "Drugi poziom w grze KRAB!",
+                "Pierwszy Poziom W KRAB GAME!",
+                "Niedzielna BIEDRONKA",
+                "DRUGI DZIEŃ, DRUGA PRZYGODA!",
+                "Nowy sezon BIEDRONKI w LUTYM",
+                "Granie i śpiewanie z @xAbab_",
+                "Pojedynki z BOSSEMI",
+                "Biedronka 2 jest UŁOMNA!",
+                "ZBUGOWAŁEM BIEDRONKE",
+                "BIEDRONKA OSZALAŁA!",
+                "Odkryłem SEKRET BIEDRONKI!",
+                "JESTEM HACKEREM!",
+                "Lekka Pogadanka",
+                "Jakoś to BĘDZIE",
+                "PoRaŻkA",
+                "C-SIDE CIĄG DALSZY ...",
+                "Jest ŹLE",
+                "Odcinek się KOŃCZY, kiedy przejdę B-SIDE!",
+                "Środa dzień, na B-side!",
+                "The LAST LEVEL !",
+                "Same BONUSY I SEKRETY !",
+                "JA vs RENIFER !",
+                "Renifer to ŚMIEĆ.",
+                "NOC 4 to PESTKA !",
+                "Modyfikacja do BIEDRONKI !",
+                "Noc CZWARTA w BIEDRONCE FNAF!",
+                "TŁUSTY ODCINEK!",
+                "Pie***** K**** Tego Kraba",
+                "ARCYDZIEŁO!",
+                "NOWE EPICKIE POZIOMY 👑",
+                "NOC 3 JEST STRASZNA",
+                "Ciąg dalszy nastąpi...",
+                "Znów to samo...",
+                "Krab ciąg dalszy...",
+                "Fortnite Festival: Juice WRLD - Lucid Dreams Expert Vocal",
+                "Fortnite Festival: Lady Gaga - Bloody Mary Expert Vocal",
+                "Fortnite Festival: One Republic - Counting Stars Expert Vocal"
+              ],
+              4: [
+                "Smacznych Pączków WSZYSTKIM!",
+                "Bossy w TEJ grze SĄ coraz bardziej PO****DOLONE!",
+                "Ah ten KRAB!",
+                "Szybki odcinek w NIEDZIELE",
+                "To BIEDRONKA, ale gram RENIFEREM!",
+                "K***A, TEN BOSS jest OP!",
+                "Odcinek z Biedronki | ASMR Klawiatury ⌨️",
+                "Luźny odcinek z Biedronki z @Transformer0 !",
+                "Coraz bliżej BOSA!",
+                "WIELKI GLICH W BIEDRONCE FANF!?",
+                "ROZPOCZYNAMY NOWĄ PRZYGODĘ Z @xAbab_",
+                "WIELKA PRÓŻNIA W BIEDRONCE !?",
+                "Bonusowe poziomy ciąg dalszy ......",
+                "Ten POJEDYNEK przejdzie do HISTORII!",
+                "Pierwsze próby w WALCE z BOSEM!",
+                "Jeszcze troszkę...",
+                "Coraz bliżej...",
+                "Będzie lepiej...",
+                "ILE PIENIĘDZY !",
+                "FINALNE STARCIE BIEDRONKI 2!",
+                "Za chwilkę...",
+                "Absolute Cinema",
+                "TAK BLISKO ...",
+                "MILIMETRY...",
+                "WYCISZENIE WEWNĘTRZNEGO JA"
+              ],
+              5: ["Najnowszy odcinek ESSA"]
+            }
+          },
+          {
+            text: "5. Podaj nick kogoś ze skibidi w którym jest conajmniej jedna cyfra (tagi się nie liczą)",
+            tiers: {
+              1: ["dzikus33k", "cybernat2000"],
+              2: ["nieintereresie02"],
+              3: ["terfan2", "kulin06"],
+              4: ["Sajdek$3", "1matiq", "urzytkownik0", "malgi913"],
+              5: ["polluer1122"]
+            }
+          },
+          {
+            text: "6. Nazwij piosenkę Disco Adamusa",
+            strictTitleMatch: true,
+            blockSingle67: true,
+            tiers: {
+              1: [
+                "67 i do pieca",
+                "Tiki tiki płakał płakał",
+                "sigma boy",
+                "Tralalero Tralala",
+                "Mango Musztarda Skibidi Essa 67",
+                "Mango 67",
+                "Kolęda 67",
+                "Kaucja 67"
+              ],
+              2: [
+                "Prywatka u Tadka",
+                "U Marty wolna chata",
+                "Wojanek 67",
+                "Białystok",
+                "Mazda",
+                "Podlasie",
+                "Roksana",
+                "Mega Tuff",
+                "Twoja stara",
+                "Gang Kukirinów",
+                "Pizza Książula",
+                "Szponcić szpont",
+                "Kiełba Skolima",
+                "Mamo kup Kukirina",
+                "Nie hejtuję Kukirina Adamusa",
+                "Klucz do serca",
+                "Papafrita",
+                "Nie graj w casino",
+                "Hej Żaneta"
+              ],
+              3: [
+                "10 na 10",
+                "Ananasy",
+                "Angela",
+                "Balu król",
+                "Balujemy tu",
+                "Baw się baw",
+                "Bimber od szwagra",
+                "Burger 67",
+                "Casino",
+                "Dam dyry dam",
+                "Disco Star",
+                "Dziewczyna cud",
+                "Figlomen",
+                "Honda",
+                "Ja baluję w klubie",
+                "Jesteś taka piękna",
+                "Kocham gdy się śmiejesz",
+                "Król nocy",
+                "Laska z obrazka",
+                "Lecimy na grilla",
+                "Prośba o miłość",
+                "Świat oszalał",
+                "Tańcz ze mną, tańcz",
+                "Zapraszam na parkiet",
+                "Znowu wakacje",
+                "Taniec Crocodilo Tralalilo"
+              ],
+              4: [
+                "Biały żagiel",
+                "Biedroneczka",
+                "Bo Ty jesteś moim snem",
+                "Byś była ma",
+                "Cały klub dzisiaj płonie",
+                "City Boy",
+                "Co to za dziewczyna",
+                "Cudowny anioł",
+                "Czerwony bucik",
+                "Diablica",
+                "Disco Bania",
+                "Dzień Kobiet",
+                "Dziewczyno malino",
+                "Dziki zew",
+                "Goat",
+                "Gol",
+                "Hej piękna",
+                "Hej wesele gra",
+                "Hej wesele wesele",
+                "I Love You Baby",
+                "Imprezka z Anią",
+                "Ja Cię kocham",
+                "Kajzereczki, paróweczki i czteropak",
+                "Kiedy klub",
+                "Kwiatuszek",
+                "Mariolka",
+                "Miłość to lek",
+                "Muzyka chodnikowa",
+                "Na dożynkach",
+                "Na parkiet",
+                "Podaruj mi",
+                "Szkoda łez kochanie",
+                "Śliczna",
+                "Tak tak skarbie",
+                "Tańcz kochanie",
+                "Tańczymy, śpiewamy",
+                "Twoje ciało",
+                "W sercu blask",
+                "Walentynki",
+                "Wiosna 67",
+                "Wojownik",
+                "Zatańcz mi mała",
+                "Złote obrączki"
+              ],
+              5: ["Piwerko"]
+            }
+          },
+          {
+            text: "7. Wymień grę którą ktoś z top7 vc (Balas, Piopio, Peli, Ajczok, xAbab, Rimuru, Slimaq) miał na podsumowaniu roku steam 2026 wśród najczęściej granych gier",
+            tiers: {
+              1: ["counter strike 2", "Balatro", "Deltarune", "Marvel Rivals", "Plants vs Zombies Garden Warfare 2", "Brawlhalla", "Mount & Blade II: Bannerlord"],
+              2: ["The Binding of Isaac: Rebirth", "Bloons TD 6", "Megabonk", "Crusader Kings III", "Wiedźmin 3: Dziki Gon – Remaster", "Kingdom Come: Deliverance", "Elden ring Nightrein"],
+              3: ["The House in Fata Morgana", "Wuthering Waves", "Baldur's Gate 3", "Palworld", "Overwatch"],
+              4: ["Mewgenics", "Resident Evil: Requiem", "clair Obscur: Expedition 33", "Cyberpunk 2077"],
+              5: ["Ball x Pit"]
+            }
+          }
+        ]
       },
       {
-        text: "2. Podaj znane Powiedzenie/mem z ajczokiem",
-        tiers: {
-          1: ["Ajczoktwerk.mp4", "ajczokajki", "nowy rok nowy ja ajczok", "Ajczok stary"],
-          2: ["Ajczok face", "Ajczok i mefedron", "Ukrzyżowanie Ajczoka", "Biczowanie Ajczoka", "Ajczok Rozgwiazda"],
-          3: ["Whats in your head ajczok", "Ajczokus-Bukakus", "Ajczok Bukake", "Smyrkanie z darkinem", "kurczak ajczok (cs)", "Eldeński Władca ajczok", "Ajczok i zapora sieciowa windows defender"],
-          4: ["Ajczoczki", "AJCZK", "Ajczok A A Ajczok Ajczok", "Ajczokers", "Eye Choke", "ajczok i ajczok", "ajczoków dwóch"],
-          5: ["Ajczok 2025/2026"]
-        }
-      },
-      {
-        text: "3. Wymień duży event który odbył się na skibidi",
-        tiers: {
-          1: ["Stasiajki", "Ajczokajki", "Szukanie Tokena Fortnite"],
-          2: ["Gril u Balasa", "sylwester u ababa", "team abab vs team parkur", "ban parkura", "kłótnia o endermany", "19stka peliego", "Działka u peliego", "18stka Piopio"],
-          3: ["daily biedronka luty", "Film fnaf", "Film fnaf 2", "jaja w tropikach watchparty"],
-          4: ["xAbab Gameshow", "Eminem koncert fortnite", "10/20 Sister Location by Balas"],
-          5: ["jelenie zombie"]
-        }
-      },
-      {
-        text: "4. Wymień obecnie zbanowaną na skibidi osobę",
-        tiers: {
-          1: ["Parkur"],
-          2: ["Wafel"],
-          3: ["Napi"],
-          4: ["Blueberry17"],
-          5: ["Szopisty"]
-        }
-      },
-      {
-        text: "5. ymien gre w której ktoś ze skibidi ma najwięcej godzin na steam (liczone tylko osoby z publicznymi godzinami i profilem steam podpiętym do discorda)",
-        tiers: {
-          1: ["counter strike 2 (cs2)", "Dead By Daylight (dbd)"],
-          2: ["The Binding of Isaac: Rebirth", "Bloons 6 TD"],
-          3: ["Team Fortress 2", "Terraria", "War Thunder"],
-          4: ["Geometry Dash", "Grand Theft Auto V (GTA V)", "Overwatch"],
-          5: ["Unturned"]
-        }
-      },
-      {
-        text: "6. Podaj nick osoby w której powtarzają się dwie różne litery (np. Piopio, xAbab)",
-        tiers: {
-          1: ["piopio", "xabab", "giogio", "rimurutokisaki"],
-          2: ["nieintereresie", "krikat", "shikimotosky"],
-          3: ["vcstats", "alya_nyaa", "kot adolfik"],
-          4: ["adrianno", "maseli2_kartofel", "grzegorz_", "kakashi_v", "bieniu_deazy", "mlody_imbir", "skibididevil", "doctor_smartypants", "never_mind", "kalinski"],
-          5: ["xoxeezz"]
-        }
-      },
-      {
-        text: "7. Podaj inne określenie na Dzikusa",
-        tiers: {
-          1: ["Opaśnik", "Siostrojebca", "Kazirodcza świnia", "Grubas", "Grubaś", "Pulpet", "Baleron", "Kloc", "Wieloryb", "Świnia", "Spaślak", "Tłuścioch", "Grubcio", "Brzuchacz", "Kabanos", "Tucznik", "Tłucznik"],
-          2: ["Big Mac", "Słoń", "Świniobydle", "Obelix", "Big Chungus", "Czołg", "Tank", "Walec", "Kula", "Knur", "Knurzysko"],
-          3: ["Ultra Pulpet", "Mega Klusek", "Lord Baleron", "Czarny Pas w Jedzeniu", "chodząca lodówka", "Mobilna spiżarnia", "Magazyn kalorii", "Człowiek Michelin", "Boss Końcowy", "Final Boss", "Tryb XXL", "Kulkson", "Turbokloc", "MegaBąbel", "Król Drugiego Śniadania", "Smalcojad", "Olejojad"],
-          4: ["Lord Kaloryfer", "Pączkomat", "Michelin Prime", "Kulkotron", "Pulpetron", "Baryła.exe", "Big Chungus Pro Max", "Ziemniak Premium", "Gigapulpet", "Władca Lodówki", "Cesarz Kanapek", "Niszczyciel Krzeseł", "Człowiek-Kulka", "Mobilny bufet", "Nadmuchany ziemniak", "Omega Pulpet", "Kebabowy Tytan", "BOSS XXL", "Projekt 300 kg"],
-          5: ["ten którego stara jeździ audi"]
-        }
+        id: "day1",
+        title: "Dzień 1",
+        subtitle: "Poprzedni zestaw (archiwum)",
+        questions: [
+          {
+            text: "1. Wymień miejsce publiczne oznaczone na google maps z Oblin-Grądki Lucina lub Sulbin",
+            tiers: {
+              1: ["Ekolider", "Hetman Sulbiny", "Hotel & Restauracja Sulbin", "Plac Zabaw Sulbiny", "Park Sulbiny", "Kościół pw. św. Wojciecha BM w Lucinie"],
+              2: ["Interdruk", "Auto Plus Paweł Talarek", "Gminne Centrum Animacji Kultury w Sulbinach", "Salon Fryzjerski NINA", "Paczkomat Inpost"],
+              3: ["Meblo-Płyt", "Star Gaz", "Wulkanizacja Auto-Serwis", "Sprzedaż i Montaż Drzwi Arti - Doors Artur Kruk", "Łowisko Komercyjne", "Sklep Medyczny i wypożyczalnia Karolina Olkowska", "GreenWay Stacja ładowania", "dom spokojnej starości", "Auto Komis Sulbiny", "Usługi Fizjoterapeutyczne", "Barani Zakątek w Lucinie", "Figura Świętych"],
+              4: ["GreenPass", "BARAN MARCIN PAN ELEKTRYK INSTALACJE I SERWIS", "Chryzantemy Sulbiny", "Zielony Zakątek Garwolin", "Security System Serwis", "Inter-Team", "Good Direction", "Dziak Grzegorz. Nadruk folii na wyrobach z tworzyw sztucznych SULBINY"],
+              5: ["Sołtys Oblin-Grądki"]
+            }
+          },
+          {
+            text: "2. Podaj znane Powiedzenie/mem z ajczokiem",
+            isAjczok: true,
+            tiers: {
+              1: ["Ajczoktwerk.mp4", "ajczokajki", "nowy rok nowy ja ajczok", "Ajczok stary"],
+              2: ["Ajczok face", "Ajczok i mefedron", "Ukrzyżowanie Ajczoka", "Biczowanie Ajczoka", "Ajczok Rozgwiazda"],
+              3: ["Whats in your head ajczok", "Ajczokus-Bukakus", "Ajczok Bukake", "Smyrkanie z darkinem", "kurczak ajczok (cs)", "Eldeński Władca ajczok", "Ajczok i zapora sieciowa windows defender"],
+              4: ["Ajczoczki", "AJCZK", "Ajczok A A Ajczok Ajczok", "Ajczokers", "Eye Choke", "ajczok i ajczok", "ajczoków dwóch"],
+              5: ["Ajczok 2025/2026"]
+            }
+          },
+          {
+            text: "3. Wymień duży event który odbył się na skibidi",
+            tiers: {
+              1: ["Stasiajki", "Ajczokajki", "Szukanie Tokena Fortnite"],
+              2: ["Gril u Balasa", "sylwester u ababa", "team abab vs team parkur", "ban parkura", "kłótnia o endermany", "19stka peliego", "Działka u peliego", "18stka Piopio"],
+              3: ["daily biedronka luty", "Film fnaf", "Film fnaf 2", "jaja w tropikach watchparty"],
+              4: ["xAbab Gameshow", "Eminem koncert fortnite", "10/20 Sister Location by Balas"],
+              5: ["jelenie zombie"]
+            }
+          },
+          {
+            text: "4. Wymień obecnie zbanowaną na skibidi osobę",
+            tiers: {
+              1: ["Parkur"],
+              2: ["Wafel"],
+              3: ["Napi"],
+              4: ["Blueberry17"],
+              5: ["Szopisty"]
+            }
+          },
+          {
+            text: "5. Wymień grę w której ktoś ze skibidi ma najwięcej godzin na steam (liczone tylko osoby z publicznymi godzinami i profilem steam podpiętym do discorda)",
+            tiers: {
+              1: ["counter strike 2", "Dead By Daylight"],
+              2: ["The Binding of Isaac: Rebirth", "Bloons TD 6"],
+              3: ["Team Fortress 2", "Terraria", "War Thunder"],
+              4: ["Geometry Dash", "Grand Theft Auto V", "Overwatch"],
+              5: ["Unturned"]
+            }
+          },
+          {
+            text: "6. Podaj nick osoby w której powtarzają się dwie różne litery (np. Piopio, xAbab)",
+            tiers: {
+              1: ["piopio", "xabab", "giogio", "rimurutokisaki"],
+              2: ["nieintereresie", "krikat", "shikimotosky"],
+              3: ["vcstats", "alya_nyaa", "kot adolfik"],
+              4: ["adrianno", "maseli2_kartofel", "grzegorz_", "kakashi_v", "bieniu_deazy", "mlody_imbir", "skibididevil", "doctor_smartypants", "never_mind", "kalinski"],
+              5: ["xoxeezz"]
+            }
+          },
+          {
+            text: "7. Podaj inne określenie na Dzikusa",
+            tiers: {
+              1: ["Opaśnik", "Siostrojebca", "Kazirodcza świnia", "Grubas", "Grubaś", "Pulpet", "Baleron", "Kloc", "Wieloryb", "Świnia", "Spaślak", "Tłuścioch", "Grubcio", "Brzuchacz", "Kabanos", "Tucznik", "Tłucznik"],
+              2: ["Big Mac", "Słoń", "Świniobydle", "Obelix", "Big Chungus", "Czołg", "Tank", "Walec", "Kula", "Knur", "Knurzysko"],
+              3: ["Ultra Pulpet", "Mega Klusek", "Lord Baleron", "Czarny Pas w Jedzeniu", "chodząca lodówka", "Mobilna spiżarnia", "Magazyn kalorii", "Człowiek Michelin", "Boss Końcowy", "Final Boss", "Tryb XXL", "Kulkson", "Turbokloc", "MegaBąbel", "Król Drugiego Śniadania", "Smalcojad", "Olejojad"],
+              4: ["Lord Kaloryfer", "Pączkomat", "Michelin Prime", "Kulkotron", "Pulpetron", "Baryła.exe", "Big Chungus Pro Max", "Ziemniak Premium", "Gigapulpet", "Władca Lodówki", "Cesarz Kanapek", "Niszczyciel Krzeseł", "Człowiek-Kulka", "Mobilny bufet", "Nadmuchany ziemniak", "Omega Pulpet", "Kebabowy Tytan", "BOSS XXL", "Projekt 300 kg"],
+              5: ["ten którego stara jeździ audi"]
+            }
+          }
+        ]
       }
     ];
+
+    let activeDayIndex = 0; // Domyślnie Dzień 2 (dzisiejszy)
+    let questions = GAME_DAYS[activeDayIndex].questions;
+    let gameInProgress = false;
 
     function normalize(str) {
       return str
@@ -986,7 +1432,6 @@
       return dp[m][n];
     }
 
-    // Rozszerzony rdzeń słowa łapiący dłuższe formy (np. "banowanie" -> "ban", odmiany)
     function stemLike(word) {
       if (!word) return "";
       let w = word;
@@ -1013,12 +1458,7 @@
       return w;
     }
 
-    function isAjczokQuestion(questionIdx) {
-      return questionIdx === 1;
-    }
-
-    // Zwraca wszystkie warianty danej odpowiedzi: pełny tekst, wariant bez nawiasów oraz treści samych nawiasów
-    function getAnswerVariants(target, questionIdx = -1) {
+    function getAnswerVariants(target) {
       const variants = new Set();
       const fullNorm = normalize(target);
       if (fullNorm) variants.add(fullNorm);
@@ -1026,25 +1466,21 @@
       const withoutParensNorm = normalize(target.replace(/\([^)]*\)/g, " "));
       if (withoutParensNorm) variants.add(withoutParensNorm);
 
-      const parenRegex = /\(([^)]+)\)/g;
-      let match;
-      while ((match = parenRegex.exec(target)) !== null) {
-        const innerNorm = normalize(match[1]);
-        if (!innerNorm) continue;
-        if (isAjczokQuestion(questionIdx) && innerNorm === "ajczok") continue;
-        variants.add(innerNorm);
+      const aliases = ANSWER_ALIASES[target] || [];
+      for (const a of aliases) {
+        const aNorm = normalize(a);
+        if (aNorm) variants.add(aNorm);
       }
 
       return Array.from(variants);
     }
 
-    // Rozbija konkretną odpowiedź na słowa-rdzenie (muszą wystąpić) i słowa-dopiski (np. miejscowości)
-    function analyzeTargetAnswer(target, questionIdx) {
+    function analyzeTargetAnswer(target, qObj) {
       const tNorm = normalize(target);
       const tokens = tNorm.split(" ").filter(Boolean);
 
       const questionSpecificFillers = new Set(FILLER_WORDS);
-      if (questionIdx === 1) {
+      if (qObj && qObj.isAjczok) {
         questionSpecificFillers.add("ajczok");
         questionSpecificFillers.add("ajczoka");
         questionSpecificFillers.add("ajczokiem");
@@ -1052,9 +1488,7 @@
       }
 
       const coreTokens = tokens.filter(w => w.length >= 2 && !questionSpecificFillers.has(w));
-      const fillerTokens = tokens.filter(w => questionSpecificFillers.has(w));
-
-      return { tNorm, tokens, coreTokens, fillerTokens };
+      return { tNorm, tokens, coreTokens };
     }
 
     function wordMatchesWithTypo(inputWord, targetWord, strictTypoOnly = false) {
@@ -1081,26 +1515,36 @@
       return levenshtein(inputWord, targetWord) <= 2;
     }
 
-    // KROK 1: Szuka tylko dokładnego dopasowania (w tym wariantów z nawiasów) lub dopasowania po właściwym rdzeniu/skrócie/synonimie
-    function findExactOrCoreMatch(rawInput, target, questionIdx) {
-      const ajczokOnly = isAjczokQuestion(questionIdx);
+    function findExactOrCoreMatch(rawInput, target, qObj) {
+      const ajczokOnly = Boolean(qObj && qObj.isAjczok);
+      const strictTitle = Boolean(qObj && qObj.strictTitleMatch);
       const expandedInput = ajczokOnly ? rawInput : applySynonyms(rawInput);
       const input = normalize(expandedInput);
-      const { tNorm, coreTokens } = analyzeTargetAnswer(target, questionIdx);
-      const variants = getAnswerVariants(target, questionIdx);
+      const { tNorm, tokens, coreTokens } = analyzeTargetAnswer(target, qObj);
+      const variants = getAnswerVariants(target);
 
       if (variants.includes(input)) return true;
-
-      if (ajczokOnly) {
-        return false;
-      }
-
-      // Hasło z tej listy wymaga wpisania całej frazy, a nie samego jednego słowa
-      if (EXACT_PHRASE_ONLY_ANSWERS.has(tNorm)) {
-        return false;
-      }
+      if (ajczokOnly) return false;
+      if (EXACT_PHRASE_ONLY_ANSWERS.has(tNorm)) return false;
 
       const inputTokens = input.split(" ").filter(Boolean);
+
+      // Ścisły tryb dla tytułów filmów z YT i piosenek Disco Adamusa:
+      // nie pozwala zgadnąć długiego tytułu jednym słowem
+      if (strictTitle) {
+        const targetWords = tokens.filter(w => w.length >= 2);
+        if (targetWords.length === 1) {
+          return input === targetWords[0];
+        }
+        // Wymaga wpisania co najmniej 65% słów tytułu (i minimum 2 słów dla tytułów >= 2 słów)
+        const minRequired = Math.max(2, Math.ceil(targetWords.length * 0.65));
+        if (inputTokens.length < minRequired) return false;
+        const matchedCount = targetWords.filter(tw =>
+          inputTokens.some(iw => iw === tw || stemLike(iw) === stemLike(tw))
+        ).length;
+        return matchedCount >= minRequired;
+      }
+
       const effectiveInputTokens = inputTokens.filter(w => !FILLER_WORDS.has(w));
       const queryTokens = effectiveInputTokens.length > 0 ? effectiveInputTokens : inputTokens;
       const expandedQueryTokens = new Set([
@@ -1128,17 +1572,15 @@
       return false;
     }
 
-    // KROK 2: Dopiero gdy nie ma dokładnego dopasowania nigdzie w progu — sprawdzamy autokorektę / literówki / dłuższe formy
-    function findFuzzyMatch(rawInput, target, questionIdx) {
-      const ajczokOnly = isAjczokQuestion(questionIdx);
+    function findFuzzyMatch(rawInput, target, qObj) {
+      const ajczokOnly = Boolean(qObj && qObj.isAjczok);
+      const strictTitle = Boolean(qObj && qObj.strictTitleMatch);
       const expandedInput = ajczokOnly ? rawInput : applySynonyms(rawInput);
       const input = normalize(expandedInput);
-      const { tNorm, tokens, coreTokens } = analyzeTargetAnswer(target, questionIdx);
-      const variants = getAnswerVariants(target, questionIdx);
+      const { tNorm, tokens, coreTokens } = analyzeTargetAnswer(target, qObj);
+      const variants = getAnswerVariants(target);
 
-      if (NO_TYPO_CORRECTION_ANSWERS.has(tNorm)) {
-        return false;
-      }
+      if (NO_TYPO_CORRECTION_ANSWERS.has(tNorm)) return false;
 
       if (ajczokOnly) {
         for (const v of variants) {
@@ -1149,7 +1591,6 @@
           if (v.length >= 9 && Math.abs(input.length - v.length) <= 2 && levenshtein(input, v) <= 2) {
             return true;
           }
-
           const inputTokens = input.split(" ").filter(Boolean);
           const variantTokens = v.split(" ").filter(Boolean);
           if (inputTokens.length === variantTokens.length && inputTokens.length > 0) {
@@ -1171,11 +1612,28 @@
         return false;
       }
 
-      // Dla haseł z EXACT_PHRASE_ONLY_ANSWERS dopuszczamy tylko literówkę w całej frazie,
-      // nigdy dopasowanie samego pojedynczego słowa typu "sołtys"
       if (EXACT_PHRASE_ONLY_ANSWERS.has(tNorm)) {
-        if (Math.abs(input.length - tNorm.length) <= 2 && levenshtein(input, tNorm) <= 2) {
-          return true;
+        return Math.abs(input.length - tNorm.length) <= 2 && levenshtein(input, tNorm) <= 2;
+      }
+
+      // Ścisły tryb dla tytułów filmów i piosenek: dopuszczamy literówki tylko w pełnej/prawie pełnej nazwie
+      if (strictTitle) {
+        const inputTokens = input.split(" ").filter(Boolean);
+        const targetWords = tokens.filter(w => w.length >= 2);
+
+        for (const v of variants) {
+          if (v.length >= 5 && Math.abs(input.length - v.length) <= 2 && levenshtein(input, v) <= 2) {
+            return true;
+          }
+        }
+
+        if (targetWords.length >= 2) {
+          const minRequired = Math.max(2, Math.ceil(targetWords.length * 0.65));
+          if (inputTokens.length < minRequired) return false;
+          const matchedCount = targetWords.filter(tw =>
+            inputTokens.some(iw => wordMatchesWithTypo(iw, tw, false))
+          ).length;
+          return matchedCount >= minRequired;
         }
         return false;
       }
@@ -1225,12 +1683,17 @@
       return false;
     }
 
-    function findBestMatchInTier(rawInput, list, questionIdx) {
+    function findBestMatchInTier(rawInput, list, qObj) {
       const input = normalize(rawInput);
       if (!input || input.length < 2) return null;
 
-      // W pytaniu 2 samo "ajczok" (i bezpośrednie odmiany tego słowa) nie zalicza żadnej frazy
-      if (isAjczokQuestion(questionIdx)) {
+      // W pytaniu o Disco Adamusa samo "67" nigdy nie zalicza żadnej piosenki
+      if (qObj && qObj.blockSingle67 && input === "67") {
+        return null;
+      }
+
+      // W pytaniu o Ajczoka samo "ajczok" nie zalicza żadnej frazy
+      if (qObj && qObj.isAjczok) {
         const singleStem = stemLike(input);
         if (
           input === "ajczok" ||
@@ -1243,20 +1706,18 @@
         }
       }
 
-      // Najpierw dokładne dopasowanie w danym progu rzadkości
       for (const item of list) {
-        if (findExactOrCoreMatch(rawInput, item, questionIdx)) return item;
+        if (findExactOrCoreMatch(rawInput, item, qObj)) return item;
       }
 
-      // Potem autokorekta / literówki / synonimy / dłuższe formy w danym progu rzadkości
       for (const item of list) {
-        if (findFuzzyMatch(rawInput, item, questionIdx)) return item;
+        if (findFuzzyMatch(rawInput, item, qObj)) return item;
       }
 
       return null;
     }
 
-    // Audio: plik z GitHuba + fallback synth loop w Web Audio API
+    // Audio
     const bgmAudio = document.getElementById("bgmAudio");
     const correctAudio = document.getElementById("correctAudio");
     const wrongAudio = document.getElementById("wrongAudio");
@@ -1277,7 +1738,6 @@
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     let audioCtx = null;
     let synthLoopTimer = null;
-
     const SNEAKY_NOTES = [293.66, 349.23, 440.00, 392.00, 329.63, 293.66, 261.63, 329.63];
     let synthStep = 0;
 
@@ -1429,6 +1889,66 @@
         .replace(/"/g, "&quot;");
     }
 
+    // Archiwum: otwierane tylko przed rozpoczęciem gry lub po jej zakończeniu
+    const archiveModalBackdrop = document.getElementById("archiveModalBackdrop");
+    const archiveListEl = document.getElementById("archiveList");
+    const activeDayPill = document.getElementById("activeDayPill");
+
+    function renderArchiveList() {
+      archiveListEl.innerHTML = "";
+      GAME_DAYS.forEach((day, idx) => {
+        const item = document.createElement("div");
+        item.className = "archive-item" + (idx === activeDayIndex ? " active-day" : "");
+        item.innerHTML = `
+          <div>
+            <div class="archive-item-title">${escapeHtml(day.title)}</div>
+            <div class="archive-item-sub">${escapeHtml(day.subtitle)} • ${day.questions.length} pytań</div>
+          </div>
+          <button class="${idx === activeDayIndex ? "btn-mini" : ""}" onclick="selectArchiveDay(${idx})">
+            ${idx === activeDayIndex ? "Wybrany" : "Zagraj"}
+          </button>
+        `;
+        archiveListEl.appendChild(item);
+      });
+    }
+
+    function openArchiveModal() {
+      if (gameInProgress) return;
+      renderArchiveList();
+      archiveModalBackdrop.classList.add("open");
+    }
+
+    function closeArchiveModal() {
+      archiveModalBackdrop.classList.remove("open");
+    }
+
+    function selectArchiveDay(dayIdx) {
+      if (gameInProgress) return;
+      activeDayIndex = dayIdx;
+      questions = GAME_DAYS[activeDayIndex].questions;
+      activeDayPill.textContent = `${GAME_DAYS[activeDayIndex].title} • ${GAME_DAYS[activeDayIndex].subtitle}`;
+      closeArchiveModal();
+      resetGameStateToStart();
+      startGame();
+    }
+
+    function restartCurrentDay() {
+      resetGameStateToStart();
+      startGame();
+    }
+
+    function resetGameStateToStart() {
+      clearInterval(timerInterval);
+      currentIndex = 0;
+      totalScore = 0;
+      diverTopPx = START_DIVER_TOP;
+      questionResolved = false;
+      history = [];
+      scoreDisplay.textContent = "0";
+      document.getElementById("endScreen").style.display = "none";
+      ocean.style.display = "block";
+    }
+
     let currentIndex = 0;
     let totalScore = 0;
     let diverTopPx = START_DIVER_TOP;
@@ -1492,8 +2012,12 @@
     }
 
     function startGame() {
+      gameInProgress = true;
       startBackgroundMusic();
+      closeArchiveModal();
       document.getElementById("startBox").style.display = "none";
+      document.getElementById("endScreen").style.display = "none";
+      ocean.style.display = "block";
       gameBox.style.display = "block";
       loadQuestion(true);
     }
@@ -1583,7 +2107,7 @@
 
       for (let r = 5; r >= 1; r--) {
         const list = q.tiers[r] || [];
-        const found = findBestMatchInTier(raw, list, currentIndex);
+        const found = findBestMatchInTier(raw, list, q);
         if (found) {
           const meta = RARITY_META[r];
           matched = {
@@ -1659,7 +2183,6 @@
       const h = canvas.height;
 
       ctx.clearRect(0, 0, w, h);
-
       ctx.fillStyle = "#060d1c";
       ctx.fillRect(0, 0, w, h);
 
@@ -1741,10 +2264,14 @@
 
     function showEndScreen() {
       clearInterval(timerInterval);
+      gameInProgress = false;
       gameBox.style.display = "none";
       ocean.style.display = "none";
       const endScreen = document.getElementById("endScreen");
       endScreen.style.display = "block";
+
+      const day = GAME_DAYS[activeDayIndex];
+      document.getElementById("endDaySubtitle").textContent = `${day.title} • ${day.subtitle}`;
 
       const hits = history.filter(h => h && h.matched).length;
       document.getElementById("finalScore").textContent = totalScore;
