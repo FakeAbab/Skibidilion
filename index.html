@@ -1635,16 +1635,6 @@
         return false;
       }
 
-      for (const v of variants) {
-        if (NO_TYPO_CORRECTION_ANSWERS.has(v)) continue;
-        if (v.length >= 4 && Math.abs(input.length - v.length) <= 1 && levenshtein(input, v) === 1) {
-          return true;
-        }
-        if (v.length >= 9 && Math.abs(input.length - v.length) <= 3 && levenshtein(input, v) <= 2) {
-          return true;
-        }
-      }
-
       const inputTokens = input.split(" ").filter(Boolean);
       if (inputTokens.length === 1 && coreTokens.length > 1) {
         return false;
