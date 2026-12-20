@@ -1919,7 +1919,10 @@
       activeDayPill.textContent = day.subtitle ? `${day.title} • ${day.subtitle}` : day.title;
       closeArchiveModal();
       resetGameStateToStart();
-      startGame();
+      gameBox.style.display = "none";
+      ocean.style.display = "block";
+      document.getElementById("startBox").style.display = "block";
+      headerSky.scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
     function restartCurrentDay() {
